@@ -14,7 +14,7 @@ sim
 
 ## Estrutura
 
-| Arquivo | Responsabilidade |
+| Arquivo | Responsabilidade |a
 |---|---|
 | `types/task.ts` | Tipos espelhando o modelo do backend |
 | `lib/api.ts` | Unica camada que faz `fetch`; funcoes tipadas + `ApiError` |
