@@ -30,7 +30,9 @@ export function PainelUsuarios() {
   const { pode, eu } = useSessao();
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [versao, setVersao] = useState(0);
-  const [aberto, setAberto] = useState(false);
+  // Aberto de inicio: na rota /time ele e o assunto da pagina. Fechado fazia
+  // sentido quando dividia a barra lateral com outros seis paineis.
+  const [aberto, setAberto] = useState(true);
 
   const podeGerir = pode("gerir_usuarios");
 
@@ -48,7 +50,19 @@ export function PainelUsuarios() {
     };
   }, [podeGerir, aberto, versao]);
 
-  if (!podeGerir) return null;
+  // Na rota /time este e o assunto da pagina: quem nao gere ve por que o
+  // painel esta vazio, em vez de meia grade sem explicacao.
+  if (!podeGerir) {
+    return (
+      <section className="mb-4 rounded border border-linha p-3">
+        <h2 className="text-sm font-semibold text-tinta">Time</h2>
+        <p className="mt-1 text-xs text-tinta-suave">
+          Cadastrar pessoas e mudar papel e do admin. Aqui ao lado voce conecta
+          o seu Claude ao Falange.
+        </p>
+      </section>
+    );
+  }
 
   const recarregar = () => setVersao((v) => v + 1);
 

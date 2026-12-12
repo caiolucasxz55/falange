@@ -144,7 +144,16 @@ export function PainelEvolucao() {
     );
   }
 
-  if (!dados) return null;
+  // Secao com "carregando" em vez de null: na pagina /evolucao ela divide a
+  // grade com os marcos, e sumir faria o outro painel pular de coluna.
+  if (!dados) {
+    return (
+      <section className="mt-4 rounded border border-linha bg-superficie p-4">
+        <h2 className="text-lg font-semibold text-tinta">Evolucao</h2>
+        <p className="mt-2 text-xs text-tinta-suave">Carregando...</p>
+      </section>
+    );
+  }
 
   const { throughput, tempo_de_ciclo: ciclo, marcos } = dados;
   const total = throughput.concluidas.reduce((a, b) => a + b, 0);
@@ -218,7 +227,7 @@ export function PainelEvolucao() {
 
       {marcos.length > 0 && (
         <>
-          <h3 className="mt-4 text-sm font-medium text-tinta">Marcos</h3>
+          <h3 className="mt-4 text-sm font-medium text-tinta">Previsao dos marcos</h3>
           <ul className="mt-2 space-y-2">
             {marcos.map((marco) => (
               <Marco key={marco.id} marco={marco} />

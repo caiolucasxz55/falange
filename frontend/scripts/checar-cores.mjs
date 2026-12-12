@@ -84,9 +84,53 @@ const fontes = PASTAS.flatMap((p) => arquivos(join(RAIZ, p))).map((caminho) => (
   texto: readFileSync(caminho, "utf8"),
 }));
 
+// Troca comentario por espaco, mantendo as quebras de linha: um
+// `<input>` ou um "#125" citado num comentario nao e codigo, e o numero da
+// linha nao muda. Le caractere a caractere para nao confundir um `//` dentro
+// de string com comentario. Limite conhecido: `//` em texto solto de JSX
+// (<p>http://x</p>) tambem e tratado como comentario.
+function semComentarios(texto) {
+  let saida = "";
+  let i = 0;
+  let aspas = null;
+  while (i < texto.length) {
+    const c = texto[i];
+    const prox = texto[i + 1];
+    if (aspas) {
+      saida += c;
+      if (c === "\\") {
+        saida += prox ?? "";
+        i += 2;
+        continue;
+      }
+      if (c === aspas) aspas = null;
+      i++;
+    } else if (c === '"' || c === "'" || c === "`") {
+      aspas = c;
+      saida += c;
+      i++;
+    } else if (c === "/" && prox === "*") {
+      const fimC = texto.indexOf("*/", i + 2);
+      const ate = fimC === -1 ? texto.length : fimC + 2;
+      saida += texto.slice(i, ate).replace(/[^\n]/g, " ");
+      i = ate;
+    } else if (c === "/" && prox === "/") {
+      const fimL = texto.indexOf("\n", i);
+      const ate = fimL === -1 ? texto.length : fimL;
+      saida += " ".repeat(ate - i);
+      i = ate;
+    } else {
+      saida += c;
+      i++;
+    }
+  }
+  return saida;
+}
+
 const violacoes = [];
 for (const { caminho, texto } of fontes) {
-  texto.split(/\r?\n/).forEach((linha, i) => {
+  // Comentario nao pinta nada: "#125" ali e numero de task, nao cor.
+  semComentarios(texto).split(/\r?\n/).forEach((linha, i) => {
     for (const re of [RE_CRUA, RE_LITERAL]) {
       for (const m of linha.matchAll(re)) violacoes.push(`${caminho}:${i + 1}: ${m[0]}`);
     }
@@ -95,13 +139,6 @@ for (const { caminho, texto } of fontes) {
 
 // Campo de formulario precisa de borda que se veja (WCAG 1.4.11, 3.0): a
 // `linha` serve para divisoria, nao para dizer onde o campo comeca.
-
-// Troca comentario por espaco, mantendo as quebras de linha: um
-// `<input>` citado num comentario nao e campo, e o numero da linha nao muda.
-function semComentarios(texto) {
-  const branco = (m) => m.replace(/[^\n]/g, " ");
-  return texto.replace(/\/\*[\s\S]*?\*\//g, branco).replace(/(^|[^:"'`])\/\/[^\n]*/g, (m, antes) => antes + branco(m.slice(antes.length)));
-}
 
 // A tag inteira a partir do `<`, ate o `>` que a fecha fora de chave e de
 // string. E so nela que se procura o className do campo.

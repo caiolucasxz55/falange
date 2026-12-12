@@ -53,6 +53,9 @@ interface LoginProps {
    * continuaria mostrando o formulario para sempre.
    */
   onEntrou?: () => void;
+  /** Modo sem login: volta para a tela sem entrar. Sem isto, quem abriu o
+   * login por engano so saia dele entrando ou recarregando a pagina. */
+  onCancelar?: () => void;
 }
 
 /**
@@ -62,7 +65,7 @@ interface LoginProps {
  * no corpo do POST e e esquecida. O que volta sao cookies HttpOnly, gravados
  * pelo proxy -- este componente nao ve token nenhum.
  */
-export function Login({ onEntrou }: LoginProps = {}) {
+export function Login({ onEntrou, onCancelar }: LoginProps = {}) {
   const { recarregar } = useSessao();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -134,6 +137,15 @@ export function Login({ onEntrou }: LoginProps = {}) {
         >
           {enviando ? "Entrando..." : "Entrar"}
         </button>
+        {onCancelar && (
+          <button
+            type="button"
+            onClick={onCancelar}
+            className="text-xs text-tinta-suave underline hover:text-tinta"
+          >
+            voltar sem entrar
+          </button>
+        )}
       </form>
 
       {CONTAS.length > 0 && (
