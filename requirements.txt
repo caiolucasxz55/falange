@@ -2,7 +2,10 @@ fastapi
 uvicorn
 httpx
 mcp
-sqlalchemy[asyncio]
+# Piso na versao conferida (a que a imagem Docker resolve): com 2.0.x a
+# migration 0005 quebra num banco novo ("type ... already exists"); os 2.1
+# anteriores ao 2.1.4 nao foram testados.
+sqlalchemy[asyncio]>=2.1.4
 asyncpg
 alembic
 pydantic-settings
