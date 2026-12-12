@@ -35,7 +35,9 @@ from backend.schemas.usuario import (
     UsuarioOut,
 )
 from backend.schemas.task import (
+    AlteracaoCriterioOut,
     CriterioOut,
+    CriterioTexto,
     DependenciaNova,
     Carga,
     MudancaStatus,
@@ -50,7 +52,9 @@ __all__ = [
     "AutonomiaEdicao",
     "DependenciaNova",
     "Carga",
+    "AlteracaoCriterioOut",
     "CriterioOut",
+    "CriterioTexto",
     "EvidenciaNova",
     "FechamentoMarco",
     "MarcoComPrevisao",

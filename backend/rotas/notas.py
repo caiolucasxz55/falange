@@ -39,8 +39,10 @@ async def criar_nota(
             raise HTTPException(404, f"task {nova.task_id} nao encontrada")
 
     dados = nova.model_dump()
+    # A conta de servico, e nao `e_ia`: a IA de uma pessoa (token de
+    # conexao) escreve em nome dela, e a nota sai assinada pelo dono.
     dados["autor"] = assinatura_da_nota(
-        chamador.nome, chamador.e_ia, dados.get("autor")
+        chamador.nome, chamador.e_conta_de_servico, dados.get("autor")
     )
     dados["projeto_id"] = projeto.id
     return await repo.criar(session, dados)

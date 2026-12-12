@@ -206,6 +206,31 @@ criterios para ser explicada e duas tasks.
 `criar_task` aceita `criterios: list[str]`, e toda task sai da API com
 `criterios` montado junto de `depende_de` e `travando`.
 
+### Criterios travam quando a task comeca
+
+Depois que a task nasce, um criterio se mexe um a um:
+`POST /tasks/{id}/criterios`, `PATCH` e `DELETE /tasks/{id}/criterios/{cid}`
+(tools `adicionar_criterio`, `editar_criterio` e `remover_criterio`, esta em
+`ask`). O ultimo criterio nao sai -- edite o texto -- e o sexto nao entra.
+
+Na primeira ida para em_andamento, `task.criterios_travados_em` e
+preenchido, e nunca volta a nulo (reabrir nao destrava). Dali em diante,
+mexer em criterio exige `editar_criterio_travado` -- admin, lead e dev,
+nunca a IA nem o leitor -- e gera o evento `criterio_alterado_apos_inicio`
+com o antes e o depois. A IA e quem mais ganharia afrouxando o criterio que
+ela mesma vai ter de provar.
+
+Editar o texto de um criterio provado **solta a prova**: ela era do texto
+antigo. A evidencia continua existindo, so deixa de cumprir aquele criterio.
+
+A `TaskOut` traz `criterios_travados_em` e `criterios_alterados_apos_inicio`
+(lista do mais antigo ao mais novo). O card mostra "criterio alterado
+depois do inicio" quando a lista nao esta vazia, e o `/falange-verificar`
+cita cada item no veredito.
+
+A migration 0015 trava as tasks que ja tinham `iniciada_em`; as que nunca
+passaram por em_andamento ficam livres.
+
 ### O que o lint recusa
 
 Criterio tem de ser **observavel**: algo que da para olhar e dizer
@@ -506,7 +531,7 @@ loop.
 Isso **nao se aplica a este SDK**. O MCP roda funcao de tool sincrona em
 thread separada (`mcp/server/mcpserver/utilities/func_metadata.py`, a
 chamada `anyio.to_thread.run_sync`), entao o `httpx.request` das tools nao
-bloqueia o loop. Converter as 36 tools para async seria churn sem ganho --
+bloqueia o loop. Converter as 39 tools para async seria churn sem ganho --
 e ainda obrigaria a reescrever o wrapper de credencial, que e onde mora a
 parte delicada.
 
@@ -589,8 +614,15 @@ outra maquina da rede precisa do endereco que funciona para ela.
 
 - **Nao congela permissao.** O papel continua lido do banco a cada
   request, como no JWT: rebaixar alguem vale no request seguinte.
-- **Nao amplia nada.** Ele vale o que o papel do dono vale. Um `leitor`
-  com token conecta e so le.
+- **Nao amplia nada, e nao da o papel inteiro.** Quem usa o token e a IA
+  da pessoa, nao a pessoa: vale a INTERSECAO do papel do dono com o papel
+  `ia`. O Claude de um admin leva 403 ao ativar preferencia, promover
+  autonomia, mudar configuracao e gerir usuario -- o mesmo admin, pela
+  tela, faz as quatro. E um `leitor` com token continua so lendo. A
+  autoria segue sendo do dono (`autor_id`), e a `origem` da task sai `ia`
+  mesmo sem o header `X-Falange-Fonte`. Ate a V3 o token valia o papel
+  inteiro, e o Claude de um admin era admin; `tests/test_ia_por_token.py`
+  percorre a matriz inteira para isso nao voltar.
 - **Nao sobrevive ao corte de acesso.** Desativar, rebaixar ou cortar as
   sessoes de alguem agora revoga os tokens de MCP dela tambem. Antes o
   corte pegava so a sessao da tela -- e um notebook perdido tem o
@@ -694,6 +726,13 @@ O banco de teste nasce sem conta humana, entao o `API_TOKEN` vale como admin
 ali (ver "Primeiro admin"). E o que deixa a verificacao rodar sem criar
 usuario antes de cada rodada.
 
+O `db-teste` publica a **5435**, para o teste de integracao do pytest
+(`tests/test_fluxo_criterio_travado.py`). Ele cria um banco temporario
+proprio dentro desse Postgres e o apaga no fim, sem tocar o `sandbox`. Sem a
+variavel, o teste e pulado:
+
+    FALANGE_TESTE_DATABASE_URL=postgresql+asyncpg://falange:falange@127.0.0.1:5435/falange python -m pytest
+
 **Cuidado com o `down`.** O `down` do Compose e do PROJETO inteiro, nao do
 perfil: `docker compose --profile teste down` derruba tambem o backend real.
 O dado nao se perde (o banco real esta em volume nomeado, e `down` sem `-v`
@@ -721,6 +760,9 @@ banco nem por engano.
 | `criar_task` | sim (com os criterios de aceite, no mesmo commit) |
 | `listar_tasks` | nao |
 | `editar_task` | sim (alteracao parcial) |
+| `adicionar_criterio` | sim (travado depois do inicio da task) |
+| `editar_criterio` | sim (solta a prova; travado depois do inicio) |
+| `remover_criterio` | sim (nunca o ultimo; travado depois do inicio) |
 | `apagar_task` | sim |
 | `adicionar_dependencia` | sim (recusa ciclo, inclusive longo, e auto-dependencia) |
 | `remover_dependencia` | sim (solta de UMA; as outras ficam) |
@@ -876,7 +918,8 @@ sem nunca logar.
 
 O token diz quem pode usar; estas regras dizem o que cada lado pode fazer:
 
-- **`origem` da task sai do header**, nunca do corpo. Autoria da IA nao e
+- **`origem` da task sai da porta e do header**, nunca do corpo: pela
+  conta de servico ou pelo token de conexao e sempre `ia`. Autoria da IA nao e
   declaravel pelo cliente, senao daria para envenenar calibracao e perfil.
 - **Promover autonomia e ativar preferencia exigem papel.** A IA pode
   propor; quem sobe a confianca e admin ou lead. Antes isso dependia do
@@ -913,6 +956,7 @@ desenhar botao que vai dar 403):
 |---|---|---|---|---|
 | ler | sim | sim | sim | sim |
 | criar e editar task | sim | sim | sim | - |
+| mexer em criterio depois do inicio | sim | sim | sim | - |
 | mudar status, bloquear | sim | sim | sim | - |
 | definir prioridade | sim | sim | - | - |
 | atribuir responsavel | sim | sim | so a si | - |
@@ -934,7 +978,12 @@ Ela apaga como um dev (so o que criou), mas define prioridade e atribui
 responsavel como um lead -- de proposito: ali ela transcreve o pedido do
 dev, nao dirige ninguem. O que ela nao tem e o que aumentaria a confianca
 nela (ativar preferencia, promover autonomia) ou mexeria em quem e quem
-(configuracao, usuarios). A isencao de "atribuir a si mesmo" nao a alcanca,
+(configuracao, usuarios) -- e mexer em criterio depois que a task comecou.
+
+A mesma linha vale para a IA de uma PESSOA, que entra por token de
+conexao: o papel e o do dono, mas o que ela alcanca e o do dono E o de
+`ia` ao mesmo tempo (`Chamador.via_ia`). A IA nunca alcanca mais que `ia`,
+nem mais que o dono. A isencao de "atribuir a si mesmo" nao a alcanca,
 porque o `nome` dela e "Falange IA": sem a permissao ampla, o parametro
 `responsavel` das tools falhava em todo caso.
 

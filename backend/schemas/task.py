@@ -38,6 +38,45 @@ class CriterioOut(BaseModel):
     cumprido_em: Optional[datetime] = None
 
 
+class AlteracaoCriterioOut(BaseModel):
+    """Uma mudanca de criterio feita depois que a task comecou.
+
+    Sai do evento `criterio_alterado_apos_inicio`. `antes` e nulo na
+    criacao; `depois`, na remocao.
+    """
+
+    criterio_id: Optional[int] = None
+    acao: str
+    antes: Optional[str] = None
+    depois: Optional[str] = None
+    # O criterio estava provado e a edicao soltou a prova.
+    prova_desligada: bool = False
+    autor_id: Optional[int] = None
+    em: Optional[datetime] = None
+
+
+def _texto_de_criterio(bruto: str) -> str:
+    """Apara e confere o tamanho. Mesma regra da lista em `TaskNova`."""
+    texto = (bruto or "").strip()
+    if not MIN_TEXTO_CRITERIO <= len(texto) <= MAX_TEXTO_CRITERIO:
+        raise ValueError(
+            f"criterio com {len(texto)} chars; use de "
+            f"{MIN_TEXTO_CRITERIO} a {MAX_TEXTO_CRITERIO}: '{texto[:40]}'"
+        )
+    return texto
+
+
+class CriterioTexto(BaseModel):
+    """Corpo de criar e de editar um criterio: so o texto."""
+
+    texto: str
+
+    @field_validator("texto")
+    @classmethod
+    def _apresentavel(cls, bruto: str) -> str:
+        return _texto_de_criterio(bruto)
+
+
 class TaskOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -77,6 +116,13 @@ class TaskOut(BaseModel):
     atualizada_em: datetime
     iniciada_em: Optional[datetime] = None
     concluida_em: Optional[datetime] = None
+    # Quando os criterios travaram: a primeira ida para em_andamento.
+    criterios_travados_em: Optional[datetime] = None
+    # O que mudou nos criterios DEPOIS disso, em ordem cronologica. O card
+    # avisa quando nao esta vazia; o `verificar` cita cada item.
+    criterios_alterados_apos_inicio: list[AlteracaoCriterioOut] = Field(
+        default_factory=list
+    )
     origem: Origem
 
 
@@ -118,13 +164,7 @@ class TaskNova(BaseModel):
         pelo minimo de 10 chars.
         """
         limpos = [c.strip() for c in bruta]
-        limpos = [c for c in limpos if c]
-        for texto in limpos:
-            if not MIN_TEXTO_CRITERIO <= len(texto) <= MAX_TEXTO_CRITERIO:
-                raise ValueError(
-                    f"criterio com {len(texto)} chars; use de "
-                    f"{MIN_TEXTO_CRITERIO} a {MAX_TEXTO_CRITERIO}: '{texto[:40]}'"
-                )
+        limpos = [_texto_de_criterio(c) for c in limpos if c]
         if len(limpos) > MAX_CRITERIOS:
             raise ValueError(f"no maximo {MAX_CRITERIOS} criterios por task")
         return limpos

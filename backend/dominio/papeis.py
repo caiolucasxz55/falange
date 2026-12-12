@@ -49,6 +49,9 @@ ACOES = (
     "gerir_usuarios",
     "gerir_projetos",
     "gerir_marcos",
+    # Criar, editar ou remover criterio depois que a task comecou. Ver
+    # `dominio/criterios.py`.
+    "editar_criterio_travado",
 )
 
 # A matriz. Ler na vertical: o que cada papel alcanca.
@@ -84,6 +87,7 @@ _MATRIZ: dict[str, tuple[str, ...]] = {
         "promover_autonomia",
         "rebaixar_autonomia",
         "gerir_marcos",
+        "editar_criterio_travado",
     ),
     "dev": (
         "ler",
@@ -104,6 +108,10 @@ _MATRIZ: dict[str, tuple[str, ...]] = {
         "registrar_decisao",
         "criar_preferencia",
         "rebaixar_autonomia",
+        # Mudar o combinado com a task andando: o dev pode, porque as vezes
+        # o criterio estava errado mesmo. Fica registrado com o antes e o
+        # depois (`criterio_alterado_apos_inicio`).
+        "editar_criterio_travado",
     ),
     "leitor": ("ler",),
     # A IA apaga como um dev (so o que ela criou), mas decide prioridade e
@@ -117,6 +125,10 @@ _MATRIZ: dict[str, tuple[str, ...]] = {
     # O que ela NAO tem: ativar_preferencia, promover_autonomia,
     # definir_configuracao e gerir_usuarios. Essas quatro aumentam a
     # confianca nela ou mexem em quem e quem; nenhuma e transcricao.
+    #
+    # Nem `editar_criterio_travado`: depois que a task comeca, o criterio
+    # e o que ELA vai ter de provar, e afrouxa-lo seria o atalho para a
+    # prova. Antes do inicio ela edita como qualquer campo da task.
     # Rebaixar ela pode, sempre: perder confianca e seguro em toda direcao.
     PAPEL_IA: (
         "ler",
@@ -153,22 +165,35 @@ def papel_valido(papel: Optional[str]) -> bool:
     return papel in PERMISSOES
 
 
-def pode(papel: Optional[str], acao: str) -> bool:
+def _alcanca(papel: Optional[str], acao: str) -> bool:
+    return acao in PERMISSOES.get(papel or "", frozenset())
+
+
+def pode(papel: Optional[str], acao: str, via_ia: bool = False) -> bool:
     """O papel alcanca a acao?
 
     Papel desconhecido ou ausente nao alcanca nada: na duvida, barra. Acao
     desconhecida tambem e False, para um erro de digitacao no nome da acao
     nao abrir a porta sem ninguem notar.
+
+    `via_ia`: quem chama e a IA de alguem, agindo em nome do dono (token de
+    conexao do MCP). Ai vale a INTERSECAO do papel do dono com o papel
+    `ia`. Sem isso o Claude de um admin era admin: ativava preferencia,
+    promovia a propria autonomia e mexia em usuario -- exatamente as quatro
+    acoes que a linha `ia` da matriz existe para negar. A IA nunca herda
+    mais que `ia`, e tambem nunca mais que o dono: o Claude de um leitor
+    continua so lendo.
     """
     if acao not in ACOES:
         return False
-    return acao in PERMISSOES.get(papel or "", frozenset())
+    if via_ia and not _alcanca(PAPEL_IA, acao):
+        return False
+    return _alcanca(papel, acao)
 
 
-def acoes_de(papel: Optional[str]) -> list[str]:
+def acoes_de(papel: Optional[str], via_ia: bool = False) -> list[str]:
     """O que este papel alcanca, na ordem de ACOES. Alimenta a tela."""
-    permitidas = PERMISSOES.get(papel or "", frozenset())
-    return [acao for acao in ACOES if acao in permitidas]
+    return [acao for acao in ACOES if pode(papel, acao, via_ia=via_ia)]
 
 
 def admin_sem_login(exigir_login: bool, existe_conta_humana: bool) -> bool:
@@ -189,6 +214,29 @@ def admin_sem_login(exigir_login: bool, existe_conta_humana: bool) -> bool:
     if exigir_login:
         return False
     return not existe_conta_humana
+
+
+# Valor que o MCP manda no `X-Falange-Fonte`. Espelha `FONTE_MCP` de
+# `seguranca/token.py`, que este modulo puro nao importa.
+FONTE_IA = "mcp"
+
+
+def fonte_da_escrita(via_ia: bool, fonte_pedida: Optional[str]) -> Optional[str]:
+    """A fonte que vale para esta escrita: "mcp" quando foi a IA.
+
+    A fonte deriva `origem` da task, separa correcao humana (que vira
+    aprendizado) de escrita da IA, e decide se concluir exige prova. Antes
+    ela vinha so do header `X-Falange-Fonte`, que e do cliente: um token de
+    conexao usado sem o header escrevia como humano, com `origem` humano e
+    conclusao sem prova.
+
+    Agora quem chegou pela porta da IA e IA, com ou sem header. O header
+    continua valendo quando esta presente -- ele aperta, nunca afrouxa.
+    """
+    if via_ia:
+        return FONTE_IA
+    return fonte_pedida
+
 
 
 def assinatura_da_nota(

@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.config import settings
 from backend.db import get_session
-from backend.dominio.papeis import acoes_de
 from backend.models import Projeto
 from backend.repositorio import tokens_mcp as repo_tokens
 from backend.repositorio import usuarios as repo
@@ -163,7 +162,9 @@ async def eu(chamador: Chamador = Depends(obter_chamador)):
             UsuarioOut.model_validate(chamador.usuario) if chamador.usuario else None
         ),
         papel=chamador.papel,
-        acoes=acoes_de(chamador.papel),
+        # Com a trava da IA: pelo token de conexao, o papel e o do dono, mas
+        # o que se alcanca e a intersecao com `ia`.
+        acoes=chamador.acoes(),
         sem_login=chamador.sem_login,
     )
 
@@ -241,20 +242,23 @@ async def criar_meu_token_mcp(
     """
     if chamador.usuario is None:
         raise HTTPException(401, "faca login para criar um token")
-    if chamador.e_ia:
-        raise HTTPException(
-            403, "a conta de servico falange-ia nao cria token de conexao"
-        )
     # Token de conexao NAO gera outro token. Sem isto, um token vazado se
     # multiplicava: quem o pegasse emitia credenciais novas, e revogar o
     # vazado nao fechava mais nada. Criar credencial e um ato da PESSOA,
     # como trocar a senha -- e `PATCH /eu/senha` ja exige a senha atual
     # pela mesma razao.
+    #
+    # Antes da checagem da conta de servico: com `via_ia`, o token de
+    # conexao tambem e `e_ia`, e a mensagem certa para ele e esta.
     if veio_de_token_mcp(request):
         raise HTTPException(
             403,
             "token de conexao nao cria outro token: entre com a sua conta "
             "na tela para gerar um",
+        )
+    if chamador.e_ia:
+        raise HTTPException(
+            403, "a conta de servico falange-ia nao cria token de conexao"
         )
 
     token, prefixo, hash_segredo = mod_token_mcp.gerar()

@@ -11,7 +11,8 @@ Quatro portas chegam aqui, e a ordem importa:
    Identifica a MESMA conta do login, com o papel lido do banco igual. E o
    que faz a identidade por pessoa sobreviver a porta do MCP: antes dele,
    quem entrava pelo SSE usava as credenciais do servidor, e duas pessoas
-   eram a mesma conta.
+   eram a mesma conta. Quem fala e a IA da pessoa, entao a permissao e a
+   do dono INTERSECAO a do papel `ia`; a autoria continua sendo do dono.
 3. **token compartilhado + `X-Falange-Fonte: mcp`** -- a conta de servico
    `falange-ia`. E o que torna as travas da IA regra de papel em vez de
    checagem de header.
@@ -44,10 +45,15 @@ from backend.seguranca.token import FONTE_MCP, PREFIXO
 class Chamador:
     """Quem fez o request.
 
-    `usuario` e None so no caso 3 (tela sem login, EXIGIR_LOGIN=false), e
+    `usuario` e None so no caso 4 (tela sem login, EXIGIR_LOGIN=false), e
     ai `sem_login` e True e o papel e admin -- para a V1 nao quebrar durante
     a transicao. Todo o resto do codigo pergunta `pode(...)` e nao precisa
     saber por qual porta a pessoa entrou.
+
+    `via_ia` marca as duas portas da IA: o token de conexao (a IA de uma
+    pessoa, com o papel DELA em `papel`) e a conta de servico. Por ela, a
+    permissao e a intersecao com o papel `ia` (`dominio.papeis.pode`), e a
+    autoria continua sendo do dono: `usuario` e `id` sao os dele.
     """
 
     def __init__(
@@ -55,10 +61,12 @@ class Chamador:
         usuario: Optional[Usuario],
         papel: Optional[str],
         sem_login: bool = False,
+        via_ia: bool = False,
     ):
         self.usuario = usuario
         self.papel = papel
         self.sem_login = sem_login
+        self.via_ia = via_ia
 
     @property
     def id(self) -> Optional[int]:
@@ -75,10 +83,29 @@ class Chamador:
 
     @property
     def e_ia(self) -> bool:
+        """Quem age e uma IA: a conta de servico ou a IA de alguem."""
+        return self.via_ia or self.e_conta_de_servico
+
+    @property
+    def e_conta_de_servico(self) -> bool:
+        """A conta `falange-ia` em si, que nao tem dono humano.
+
+        Separado de `e_ia` porque ha UMA pergunta em que os dois casos
+        respondem diferente: quem assina. A IA de uma pessoa escreve em
+        nome dela; a conta de servico nao e ninguem.
+        """
         return self.papel == papeis.PAPEL_IA
 
     def pode(self, acao: str) -> bool:
-        return papeis.pode(self.papel, acao)
+        return papeis.pode(self.papel, acao, via_ia=self.e_ia)
+
+    def acoes(self) -> list[str]:
+        """O que este chamador alcanca de fato, ja com a trava da IA."""
+        return papeis.acoes_de(self.papel, via_ia=self.e_ia)
+
+    def fonte(self, fonte_pedida: Optional[str]) -> Optional[str]:
+        """A fonte desta escrita (ver `dominio.papeis.fonte_da_escrita`)."""
+        return papeis.fonte_da_escrita(self.e_ia, fonte_pedida)
 
     def exigir(self, acao: str) -> None:
         """Levanta 403 com uma mensagem que diz o que falta, nao so 'nao'."""
@@ -186,7 +213,13 @@ async def _do_token_mcp(
 
     # Papel do BANCO, como no JWT: o token identifica, nao congela
     # permissao. Rebaixar alguem vale no request seguinte.
-    return Chamador(usuario, usuario.papel.value)
+    #
+    # E `via_ia`: quem usa o token de conexao e a IA da pessoa, nao a
+    # pessoa. Sem isto o Claude de um admin era admin -- ativava
+    # preferencia, promovia a propria autonomia, mexia em usuario. O papel
+    # fica o do dono (a IA nunca alcanca mais que ele); a permissao e a
+    # intersecao com `ia`.
+    return Chamador(usuario, usuario.papel.value, via_ia=True)
 
 
 async def _projeto_do_token(request: Request, session: AsyncSession):
@@ -289,7 +322,7 @@ async def obter_chamador(
             raise HTTPException(
                 503, "conta de servico falange-ia ausente ou inativa; rode as migrations"
             )
-        return _marcar_autor(Chamador(conta, conta.papel.value))
+        return _marcar_autor(Chamador(conta, conta.papel.value, via_ia=True))
 
     # Transicao, e so para o bootstrap: o token compartilhado vale como admin
     # enquanto nao existe nenhuma conta humana. Depois da primeira, fecha --

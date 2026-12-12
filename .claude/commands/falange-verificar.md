@@ -17,13 +17,17 @@ status.
 ## 1. Ler a task
 
 1. `listar_tasks` e ache a task pelo id (ou `sugerir_proximas` se precisar
-   de contexto). Guarde os `criterios`: id, texto e `evidencia_id`.
+   de contexto). Guarde os `criterios`: id, texto e `evidencia_id`. Guarde
+   tambem `criterios_alterados_apos_inicio`: o que mudou no combinado
+   depois que a task comecou -- vai no veredito (passo 3).
 2. `ver_autonomia` - o nivel de `concluir_com_evidencia` manda no passo 5.
 3. `listar_evidencias(<id>)` - o que ja foi registrado antes.
 
 Se a task nao tiver criterio nenhum, PARE. Sem criterio nao ha o que
 verificar, e a API nao vai deixar voce concluir. Diga isso e ofereca
-escrever os criterios com `editar_task`, para o dev aprovar.
+escrever os criterios com `adicionar_criterio`, para o dev aprovar. Se a
+task ja comecou (`criterios_travados_em` preenchido), voce leva 403: ai
+quem escreve e o dev, e voce so sugere o texto.
 
 ## 2. Coletar a prova
 
@@ -62,6 +66,16 @@ Apresente assim, uma linha por criterio:
    -> tests/test_grafo.py::test_recusa_ciclo_longo passa (28 testes no modulo)
 #2 nao verificavel "o card mostra o checklist"
    -> codigo em TaskCard.tsx:188, mas nao ha teste de componente nem print
+```
+
+Se `criterios_alterados_apos_inicio` nao estiver vazia, liste cada item
+ANTES dos vereditos, com quem mudou e o antes/depois -- o leitor precisa
+saber que o combinado de hoje nao e o do inicio:
+
+```
+Criterios alterados depois do inicio:
+- #3 editado por usuario 4 em 2026-12-10: "retorna 401" -> "retorna 403"
+  (a prova que existia se soltou)
 ```
 
 ## 4. Registrar a prova

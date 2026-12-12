@@ -83,3 +83,10 @@ class Task(Base):
     concluida_em: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Quando os criterios de aceite deixaram de ser livres: a primeira ida
+    # para em_andamento. Nunca volta a NULL, nem se a task for reaberta --
+    # o combinado ja foi feito, e mexer nele depois e o que precisa ficar
+    # registrado. Ver `dominio/criterios.py`.
+    criterios_travados_em: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )

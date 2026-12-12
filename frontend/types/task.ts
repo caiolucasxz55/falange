@@ -98,8 +98,29 @@ export interface Task {
   /** Primeira ida para em_andamento; null se nunca comecou. */
   iniciada_em: string | null;
   concluida_em: string | null;
+  /**
+   * Quando os criterios travaram (primeira ida para em_andamento). Dali em
+   * diante, mexer neles exige `editar_criterio_travado` e fica registrado.
+   */
+  criterios_travados_em: string | null;
+  /** O que mudou nos criterios depois do inicio, do mais antigo ao mais novo. */
+  criterios_alterados_apos_inicio: AlteracaoCriterio[];
   /** Derivada pelo backend a partir de quem chamou; nao e declaravel. */
   origem: Origem;
+}
+
+/** Uma mudanca de criterio feita com a task ja andando (AlteracaoCriterioOut). */
+export interface AlteracaoCriterio {
+  criterio_id: number | null;
+  acao: "criado" | "editado" | "removido";
+  /** null na criacao. */
+  antes: string | null;
+  /** null na remocao. */
+  depois: string | null;
+  /** O criterio estava provado e deixou de estar. */
+  prova_desligada: boolean;
+  autor_id: number | null;
+  em: string;
 }
 
 /** Payload de criacao (TaskNova). id e status sao definidos pelo backend. */
@@ -377,7 +398,8 @@ export type Acao =
   | "definir_configuracao"
   | "gerir_usuarios"
   | "gerir_projetos"
-  | "gerir_marcos";
+  | "gerir_marcos"
+  | "editar_criterio_travado";
 
 export interface Usuario {
   id: number;

@@ -4,16 +4,17 @@ Mora em `rotas/` porque e montagem de resposta, nao dado nem regra: o
 repositorio devolve linhas, o dominio calcula sobre arestas, e e aqui que
 os dois viram um `TaskOut`.
 
-Existe para `depende_de`, `travando`, `bloqueada`, `criterios` e
-`concluida_sem_evidencia` sairem iguais em toda rota que devolve task. Montar isso a mao em cada uma era o
+Existe para `depende_de`, `travando`, `bloqueada`, `criterios`,
+`criterios_alterados_apos_inicio` e `concluida_sem_evidencia` sairem iguais em toda rota que devolve task. Montar isso a mao em cada uma era o
 caminho curto para uma responder diferente da outra.
 """
 
 from typing import Iterable, Mapping, Optional
 
 from backend.dominio import conclusao, grafo
-from backend.models import Criterio, Status, Task
-from backend.schemas import CriterioOut, TaskOut
+from backend.dominio import criterios as dom_criterios
+from backend.models import Criterio, Evento, Status, Task
+from backend.schemas import AlteracaoCriterioOut, CriterioOut, TaskOut
 
 
 def montar_task(
@@ -21,6 +22,7 @@ def montar_task(
     arestas: Iterable[tuple[int, int]],
     concluidas: set[int],
     criterios: Optional[Mapping[int, list[Criterio]]] = None,
+    alteracoes: Optional[Mapping[int, list[Evento]]] = None,
 ) -> TaskOut:
     arestas = list(arestas)
     saida = TaskOut.model_validate(task)
@@ -35,6 +37,10 @@ def montar_task(
         task.status == Status.concluida
         and conclusao.concluida_sem_evidencia(meus_criterios)
     )
+    saida.criterios_alterados_apos_inicio = [
+        AlteracaoCriterioOut(**a)
+        for a in dom_criterios.alteracoes((alteracoes or {}).get(task.id, []))
+    ]
     return saida
 
 
@@ -43,8 +49,11 @@ def montar_tasks(
     arestas: Iterable[tuple[int, int]],
     concluidas: set[int],
     criterios: Optional[Mapping[int, list[Criterio]]] = None,
+    alteracoes: Optional[Mapping[int, list[Evento]]] = None,
 ) -> list[TaskOut]:
     # As arestas sao materializadas uma vez: `montar_task` percorre a lista
     # inteira por task, e um gerador se esgotaria na primeira.
     arestas = list(arestas)
-    return [montar_task(t, arestas, concluidas, criterios) for t in tasks]
+    return [
+        montar_task(t, arestas, concluidas, criterios, alteracoes) for t in tasks
+    ]

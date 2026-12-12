@@ -167,6 +167,21 @@ export function TaskCard({
                 sem evidencia
               </span>
             )}
+            {task.criterios_alterados_apos_inicio.length > 0 && (
+              // Mesma cor do "sem evidencia": mudar o combinado com a task
+              // andando e permitido ao humano, e a marca so conta que houve.
+              <span
+                className="rounded bg-amber-100 px-2 py-0.5 font-medium text-amber-800"
+                title={task.criterios_alterados_apos_inicio
+                  .map(
+                    (a) =>
+                      `${a.acao}: ${a.antes ?? "-"} -> ${a.depois ?? "-"}`,
+                  )
+                  .join("\n")}
+              >
+                criterio alterado depois do inicio
+              </span>
+            )}
             <span
               className={`rounded px-2 py-0.5 font-medium ${ESTILO_PRIORIDADE[task.prioridade]}`}
             >

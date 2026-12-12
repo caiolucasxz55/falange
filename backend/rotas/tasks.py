@@ -13,9 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.config import settings
 from backend.db import get_session
 from backend.dominio import conclusao, grafo
+from backend.dominio import criterios as dom_criterios
 from backend.dominio.papeis import acoes_para_campos
 from backend.models import Bloco, Origem, Prioridade, Status
 from backend.models import Projeto
+from backend.models.criterio import MAX_CRITERIOS, MIN_CRITERIOS
 from backend.repositorio import criterios as repo_criterios
 from backend.repositorio import dependencias as repo_deps
 from backend.repositorio import evidencias as repo_evidencias
@@ -30,6 +32,7 @@ from backend.seguranca.dependencias import (
 )
 from backend.schemas.texto import NomeOpcional
 from backend.schemas import (
+    CriterioTexto,
     DependenciaNova,
     EvidenciaNova,
     EvidenciaOut,
@@ -74,6 +77,7 @@ async def _montar_uma(
         await repo_deps.listar_arestas(session, projeto_id),
         await repo_deps.concluidas(session, projeto_id),
         await repo_criterios.por_task(session, [task.id]),
+        await repo_criterios.alteracoes_por_task(session, [task.id]),
     )
 
 
@@ -90,10 +94,14 @@ async def criar_task(
     for acao in sorted(acoes_para_campos(dados, chamador.nome)):
         chamador.exigir(acao)
 
-    # Quem escreveu a task sai do header, nao do corpo: autoria declarada
-    # pelo cliente seria forjavel e envenenaria calibracao e perfil.
-    dados["origem"] = Origem.ia if x_falange_fonte == "mcp" else Origem.humano
-    # Agora da para dizer QUEM, e nao so se foi IA ou humano.
+    # Quem escreveu a task sai da porta e do header, nao do corpo: autoria
+    # declarada pelo cliente seria forjavel e envenenaria calibracao e
+    # perfil. Pela porta da IA e sempre `ia`, com ou sem header.
+    dados["origem"] = (
+        Origem.ia if chamador.fonte(x_falange_fonte) == FONTE_MCP else Origem.humano
+    )
+    # Agora da para dizer QUEM, e nao so se foi IA ou humano. Com token de
+    # conexao e o DONO: a IA escreve em nome dele.
     dados["autor_id"] = chamador.id
     dados["projeto_id"] = projeto.id
     await _conferir_marco(session, projeto.id, dados.get("marco_id"))
@@ -133,8 +141,10 @@ async def listar_tasks(
     arestas = await repo_deps.listar_arestas(session, projeto.id)
     concluidas = await repo_deps.concluidas(session, projeto.id)
     # Uma consulta para a lista inteira: por task seria N+1 no board.
-    criterios = await repo_criterios.por_task(session, [t.id for t in tasks])
-    saida = montar_tasks(tasks, arestas, concluidas, criterios)
+    ids = [t.id for t in tasks]
+    criterios = await repo_criterios.por_task(session, ids)
+    alteracoes = await repo_criterios.alteracoes_por_task(session, ids)
+    saida = montar_tasks(tasks, arestas, concluidas, criterios, alteracoes)
 
     # Este filtro e o unico que nao desce para o SQL: `bloqueada` nao e
     # coluna, e a resposta so existe depois da montagem.
@@ -290,10 +300,13 @@ async def mudar_status(
         #
         # A FONTE entra junto com o papel: com token de conexao, a IA de
         # alguem resolve para o papel HUMANO do dono, e so o papel
-        # deixaria ela concluir sem prova nenhuma. Ver
-        # `dominio/conclusao.exige_prova`.
+        # deixaria ela concluir sem prova nenhuma. A fonte vem da porta
+        # (`Chamador.fonte`), nao so do header: sem o header, o token de
+        # conexao ainda e a IA. Ver `dominio/conclusao.exige_prova`.
         pode, motivo = conclusao.pode_concluir(
-            chamador.papel, criterios, via_mcp=x_falange_fonte == FONTE_MCP
+            chamador.papel,
+            criterios,
+            via_mcp=chamador.fonte(x_falange_fonte) == FONTE_MCP,
         )
         if not pode:
             # 409, nao 403: o papel ALCANCA a acao; o que falta e a prova.
@@ -304,6 +317,96 @@ async def mudar_status(
     task = await repo.definir_status(session, projeto.id, task_id, body.status)
     if task is None:
         raise HTTPException(404, f"task {task_id} nao encontrada")
+    return await _montar_uma(session, projeto.id, task)
+
+
+# --------------------------------------------------------------- criterio
+
+
+async def _task_para_criterio(
+    session: AsyncSession, projeto_id: int, task_id: int, chamador: Chamador
+):
+    """Carrega a task e cobra o que mexer em criterio exige AGORA.
+
+    Antes do inicio basta `editar_task`; depois, tambem
+    `editar_criterio_travado` -- que a IA nao tem. Ver
+    `dominio/criterios.py`.
+    """
+    task = await repo.buscar(session, projeto_id, task_id)
+    if task is None:
+        raise HTTPException(404, f"task {task_id} nao encontrada")
+    for acao in dom_criterios.acoes_exigidas(task.criterios_travados_em):
+        chamador.exigir(acao)
+    return task
+
+
+async def _criterio_da_task(session: AsyncSession, task_id: int, criterio_id: int):
+    criterio = await repo_criterios.buscar(session, task_id, criterio_id)
+    if criterio is None:
+        raise HTTPException(
+            404, f"criterio {criterio_id} nao e da task {task_id}"
+        )
+    return criterio
+
+
+@rotas.post(
+    "/tasks/{task_id}/criterios", response_model=TaskOut, status_code=201
+)
+async def criar_criterio(
+    task_id: int,
+    body: CriterioTexto,
+    chamador: Chamador = Depends(obter_chamador),
+    projeto: Projeto = Depends(obter_projeto),
+    session: AsyncSession = Depends(get_session),
+):
+    """Acrescenta um criterio no fim da lista."""
+    task = await _task_para_criterio(session, projeto.id, task_id, chamador)
+    recusa = dom_criterios.recusa_ao_criar(
+        await repo_criterios.contar(session, task_id), MAX_CRITERIOS
+    )
+    if recusa:
+        raise HTTPException(409, recusa)
+    await repo_criterios.criar(session, task, body.texto)
+    return await _montar_uma(session, projeto.id, task)
+
+
+@rotas.patch(
+    "/tasks/{task_id}/criterios/{criterio_id}", response_model=TaskOut
+)
+async def editar_criterio(
+    task_id: int,
+    criterio_id: int,
+    body: CriterioTexto,
+    chamador: Chamador = Depends(obter_chamador),
+    projeto: Projeto = Depends(obter_projeto),
+    session: AsyncSession = Depends(get_session),
+):
+    """Troca o texto. Se o criterio estava provado, a prova se solta."""
+    task = await _task_para_criterio(session, projeto.id, task_id, chamador)
+    criterio = await _criterio_da_task(session, task_id, criterio_id)
+    await repo_criterios.editar(session, task, criterio, body.texto)
+    return await _montar_uma(session, projeto.id, task)
+
+
+@rotas.delete(
+    "/tasks/{task_id}/criterios/{criterio_id}", response_model=TaskOut
+)
+async def remover_criterio(
+    task_id: int,
+    criterio_id: int,
+    chamador: Chamador = Depends(obter_chamador),
+    projeto: Projeto = Depends(obter_projeto),
+    session: AsyncSession = Depends(get_session),
+):
+    """Remove um criterio. O ultimo nao sai: edite o texto."""
+    task = await _task_para_criterio(session, projeto.id, task_id, chamador)
+    criterio = await _criterio_da_task(session, task_id, criterio_id)
+    recusa = dom_criterios.recusa_ao_remover(
+        await repo_criterios.contar(session, task_id), MIN_CRITERIOS
+    )
+    if recusa:
+        raise HTTPException(409, recusa)
+    await repo_criterios.remover(session, task, criterio)
     return await _montar_uma(session, projeto.id, task)
 
 
@@ -422,7 +525,7 @@ async def editar_task(
         await _conferir_marco(session, projeto.id, campos["marco_id"])
 
     task = await repo.editar(
-        session, projeto.id, task_id, campos, fonte=x_falange_fonte
+        session, projeto.id, task_id, campos, fonte=chamador.fonte(x_falange_fonte)
     )
     if task is None:
         raise HTTPException(404, f"task {task_id} nao encontrada")

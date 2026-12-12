@@ -15,6 +15,10 @@
       "mcp__falange-teste__criar_task",
       "mcp__falange__editar_task",
       "mcp__falange-teste__editar_task",
+      "mcp__falange__adicionar_criterio",
+      "mcp__falange-teste__adicionar_criterio",
+      "mcp__falange__editar_criterio",
+      "mcp__falange-teste__editar_criterio",
       "mcp__falange__adicionar_dependencia",
       "mcp__falange-teste__adicionar_dependencia",
       "mcp__falange__remover_dependencia",
@@ -74,7 +78,9 @@
       "mcp__falange__definir_autonomia",
       "mcp__falange-teste__definir_autonomia",
       "mcp__falange__apagar_evidencia",
-      "mcp__falange-teste__apagar_evidencia"
+      "mcp__falange-teste__apagar_evidencia",
+      "mcp__falange__remover_criterio",
+      "mcp__falange-teste__remover_criterio"
     ]
   }
 }

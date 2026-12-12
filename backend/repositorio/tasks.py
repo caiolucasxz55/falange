@@ -5,6 +5,7 @@ from typing import Optional
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.dominio import criterios as crit_dom
 from backend.dominio.perfil import CAMPOS_AJUSTAVEIS, deve_registrar_ajuste
 from backend.models import (
     ABERTAS,
@@ -148,6 +149,11 @@ async def definir_status(
     # Primeira ida para em_andamento marca o inicio; depois nao sobrescreve.
     if status is Status.em_andamento and task.iniciada_em is None:
         task.iniciada_em = func.now()
+    # E trava os criterios, uma vez so. Separado de `iniciada_em` porque a
+    # Fase 1 passa a inferir o inicio por commit, e ai os dois podem
+    # discordar: o inicio inferido nao trava nada retroativamente.
+    if crit_dom.deve_travar(task.criterios_travados_em, status):
+        task.criterios_travados_em = func.now()
 
     # Concluir nao precisa mais mexer em bloqueio nenhum: "bloqueada" e
     # DERIVADA de ter dependencia nao concluida (ver `dominio/grafo.py`).

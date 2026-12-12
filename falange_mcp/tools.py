@@ -338,6 +338,41 @@ def editar_task(
     return _pedir("PATCH", f"/tasks/{task_id}", json=campos)
 
 
+def adicionar_criterio(task_id: int, texto: str) -> dict:
+    """Acrescenta um criterio de aceite no fim da lista (10 a 200 chars, ate 5).
+
+    O criterio tem de ser OBSERVAVEL, como na criacao da task. Antes de a
+    task comecar, mexer em criterio e livre. Depois da primeira ida para
+    em_andamento os criterios TRAVAM: a IA leva 403, e quem muda e um
+    humano (dev, lead ou admin) -- o criterio e o que voce vai ter de
+    provar, e mudar a regra com a task andando nao e decisao sua. Diga ao
+    dev o que mudaria e por que, e deixe com ele.
+    """
+    return _pedir("POST", f"/tasks/{task_id}/criterios", json={"texto": texto})
+
+
+def editar_criterio(task_id: int, criterio_id: int, texto: str) -> dict:
+    """Troca o texto de um criterio (ids em `criterios` da task).
+
+    Se o criterio ja tinha prova, a prova SE SOLTA: ela era do texto
+    antigo, e o criterio volta a "nao verificado". Travado depois do
+    inicio da task, como em `adicionar_criterio`.
+    """
+    return _pedir(
+        "PATCH",
+        f"/tasks/{task_id}/criterios/{criterio_id}",
+        json={"texto": texto},
+    )
+
+
+def remover_criterio(task_id: int, criterio_id: int) -> dict:
+    """Remove um criterio. Destrutiva: o ultimo criterio nao sai (edite).
+
+    Travado depois do inicio da task, como em `adicionar_criterio`.
+    """
+    return _pedir("DELETE", f"/tasks/{task_id}/criterios/{criterio_id}")
+
+
 def apagar_task(task_id: int) -> dict:
     """Remove a task. Quem dependia dela fica sem bloqueio, nao quebra."""
     return _pedir("DELETE", f"/tasks/{task_id}")

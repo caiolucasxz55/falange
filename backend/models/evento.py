@@ -56,6 +56,11 @@ class TipoEvento(str, PyEnum):
     nota_resolvida = "nota_resolvida"
     nota_apagada = "nota_apagada"
 
+    # Criterio criado, editado ou removido DEPOIS que a task comecou. O
+    # `dados` guarda o antes e o depois: e o que o `verificar` cita e o
+    # card avisa. Antes do inicio, mexer em criterio e `task_editada`.
+    criterio_alterado_apos_inicio = "criterio_alterado_apos_inicio"
+
 
 class Evento(Base):
     __tablename__ = "evento"
