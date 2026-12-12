@@ -16,7 +16,7 @@ interface FiltrosProps {
 /** Barra de filtros. Quem filtra e o backend: isto so monta o pedido. */
 export function Filtros({ filtros, onMudar }: FiltrosProps) {
   const estilo =
-    "rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 focus:border-gray-500 focus:outline-none";
+    "rounded border border-linha bg-superficie px-2 py-1 text-sm text-tinta focus:border-marca-forte focus:outline-none";
 
   const algumAtivo = Boolean(filtros.bloco || filtros.prioridade || filtros.responsavel);
 
@@ -68,7 +68,7 @@ export function Filtros({ filtros, onMudar }: FiltrosProps) {
         <button
           type="button"
           onClick={() => onMudar({})}
-          className="rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-700 hover:bg-gray-50"
+          className="rounded border border-linha bg-superficie px-2 py-1 text-sm text-tinta hover:bg-superficie-2"
         >
           Limpar
         </button>

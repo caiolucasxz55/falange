@@ -13,9 +13,9 @@ const ROTULO_NIVEL: Record<NivelAutonomia, string> = {
 };
 
 const ESTILO_NIVEL: Record<NivelAutonomia, string> = {
-  perguntar: "bg-gray-100 text-gray-700",
-  confirmar_em_lote: "bg-sky-100 text-sky-800",
-  automatico: "bg-amber-100 text-amber-900",
+  perguntar: "bg-superficie-2 text-tinta",
+  confirmar_em_lote: "bg-linha text-tinta",
+  automatico: "bg-aviso text-tinta",
 };
 
 const ROTULO_ACAO: Record<string, string> = {
@@ -70,27 +70,27 @@ export function PainelAutonomia() {
   const dados = resultado?.tipo === "ok" ? resultado.dados : null;
 
   return (
-    <section className="mt-4 rounded border border-gray-200 bg-white p-4">
-      <h2 className="text-lg font-semibold text-gray-900">Autonomia da IA</h2>
-      <p className="mt-1 text-xs text-gray-500">
+    <section className="mt-4 rounded border border-linha bg-superficie p-4">
+      <h2 className="text-lg font-semibold text-tinta">Autonomia da IA</h2>
+      <p className="mt-1 text-xs text-tinta-suave">
         Promover e de admin ou lead: a API recusa promocao vinda da IA,
         entao ela pode pedir, mas quem sobe a confianca e uma pessoa.
         Rebaixar qualquer um faz, inclusive ela. Apagar task ou nota nunca
         entra aqui.
       </p>
       {!podePromover && (
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="mt-1 text-xs text-tinta-suave">
           Seu papel nao promove; voce ve o nivel e pode rebaixar.
         </p>
       )}
 
       {erro && (
-        <p className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
           {erro}
         </p>
       )}
       {resultado?.tipo === "erro" && (
-        <p className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
           Nao foi possivel carregar: {resultado.mensagem}
         </p>
       )}
@@ -101,9 +101,9 @@ export function PainelAutonomia() {
             const indice = dados.niveis.indexOf(estado.nivel);
             const abaixo = indice > 0 ? dados.niveis[indice - 1] : null;
             return (
-              <li key={acao} className="rounded border border-gray-200 p-2">
+              <li key={acao} className="rounded border border-linha p-2">
                 <div className="flex flex-wrap items-center gap-2 [&>button:first-of-type]:ml-auto">
-                  <span className="text-xs font-medium text-gray-800">
+                  <span className="text-xs font-medium text-tinta">
                     {ROTULO_ACAO[acao] ?? acao}
                   </span>
                   <span
@@ -116,7 +116,7 @@ export function PainelAutonomia() {
                       type="button"
                       disabled={ocupado}
                       onClick={() => mudar(acao, estado.proximo_nivel!)}
-                      className="ml-auto rounded bg-gray-900 px-2 py-0.5 text-xs font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+                      className="ml-auto rounded bg-marca px-2 py-0.5 text-xs font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
                     >
                       Promover para {ROTULO_NIVEL[estado.proximo_nivel]}
                     </button>
@@ -126,13 +126,13 @@ export function PainelAutonomia() {
                       type="button"
                       disabled={ocupado}
                       onClick={() => mudar(acao, abaixo)}
-                      className="rounded border border-gray-300 px-2 py-0.5 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                      className="rounded border border-linha px-2 py-0.5 text-xs text-tinta hover:bg-superficie-2 disabled:opacity-50"
                     >
                       Rebaixar para {ROTULO_NIVEL[abaixo]}
                     </button>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-tinta-suave">
                   {estado.pode ? `pode subir: ${estado.motivo}` : estado.motivo}
                 </p>
               </li>

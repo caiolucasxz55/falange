@@ -81,14 +81,14 @@ export function TaskForm({ onCriada }: TaskFormProps) {
   }
 
   const estiloCampo =
-    "w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-gray-500 focus:outline-none";
+    "w-full rounded border border-linha bg-superficie px-3 py-2 text-sm text-tinta focus:border-marca-forte focus:outline-none";
 
   return (
-    <form onSubmit={enviar} className="space-y-4 rounded border border-gray-200 bg-white p-4">
-      <h2 className="text-lg font-semibold text-gray-900">Nova task</h2>
+    <form onSubmit={enviar} className="space-y-4 rounded border border-linha bg-superficie p-4">
+      <h2 className="text-lg font-semibold text-tinta">Nova task</h2>
 
       <label className="block">
-        <span className="mb-1 block text-sm font-medium text-gray-700">Titulo</span>
+        <span className="mb-1 block text-sm font-medium text-tinta">Titulo</span>
         <input
           required
           maxLength={120}
@@ -99,7 +99,7 @@ export function TaskForm({ onCriada }: TaskFormProps) {
       </label>
 
       <label className="block">
-        <span className="mb-1 block text-sm font-medium text-gray-700">Descricao</span>
+        <span className="mb-1 block text-sm font-medium text-tinta">Descricao</span>
         <textarea
           rows={4}
           value={campos.descricao}
@@ -110,7 +110,7 @@ export function TaskForm({ onCriada }: TaskFormProps) {
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-gray-700">Estimativa</span>
+          <span className="mb-1 block text-sm font-medium text-tinta">Estimativa</span>
           <select
             value={campos.estimativa}
             onChange={(e) => {
@@ -128,7 +128,7 @@ export function TaskForm({ onCriada }: TaskFormProps) {
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-gray-700">Bloco</span>
+          <span className="mb-1 block text-sm font-medium text-tinta">Bloco</span>
           <select
             value={campos.bloco}
             onChange={(e) => {
@@ -148,7 +148,7 @@ export function TaskForm({ onCriada }: TaskFormProps) {
 
       {podePriorizar ? (
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-gray-700">
+          <span className="mb-1 block text-sm font-medium text-tinta">
             Prioridade
           </span>
           <select
@@ -167,15 +167,15 @@ export function TaskForm({ onCriada }: TaskFormProps) {
           </select>
         </label>
       ) : (
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-tinta-suave">
           A task nasce com prioridade media. Mudar a fila e de admin ou
           lead.
         </p>
       )}
 
       <label className="block">
-        <span className="mb-1 block text-sm font-medium text-gray-700">
-          Responsavel <span className="font-normal text-gray-400">(opcional)</span>
+        <span className="mb-1 block text-sm font-medium text-tinta">
+          Responsavel <span className="font-normal text-tinta-suave">(opcional)</span>
         </span>
         <input
           maxLength={80}
@@ -185,17 +185,17 @@ export function TaskForm({ onCriada }: TaskFormProps) {
           className={estiloCampo}
         />
         {!podeAtribuir && (
-          <span className="mt-1 block text-xs text-gray-500">
+          <span className="mt-1 block text-xs text-tinta-suave">
             Seu papel atribui a si mesmo ou deixa sem responsavel.
           </span>
         )}
       </label>
 
       {erro && (
-        <p className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-700">{erro}</p>
+        <p className="rounded border border-perigo-linha bg-perigo-fundo p-2 text-sm text-perigo">{erro}</p>
       )}
       {criadaId !== null && (
-        <p className="rounded border border-green-200 bg-green-50 p-2 text-sm text-green-700">
+        <p className="rounded border border-sucesso-linha bg-sucesso-fundo p-2 text-sm text-sucesso">
           Task #{criadaId} criada.
         </p>
       )}
@@ -203,7 +203,7 @@ export function TaskForm({ onCriada }: TaskFormProps) {
       <button
         type="submit"
         disabled={enviando}
-        className="w-full rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+        className="w-full rounded bg-marca px-4 py-2 text-sm font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
       >
         {enviando ? "Criando..." : "Criar task"}
       </button>

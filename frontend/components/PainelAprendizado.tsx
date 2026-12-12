@@ -12,10 +12,10 @@ import { useSessao } from "@/components/SessaoProvider";
 import type { ClasseCalibrada, Perfil, Preferencia } from "@/types/task";
 
 const ESTILO_VEREDITO: Record<ClasseCalibrada["veredito"], string> = {
-  coerente: "bg-gray-100 text-gray-700",
-  superestimada: "bg-amber-100 text-amber-900",
-  subestimada: "bg-amber-100 text-amber-900",
-  sem_dados: "bg-gray-100 text-gray-400",
+  coerente: "bg-superficie-2 text-tinta",
+  superestimada: "bg-aviso text-tinta",
+  subestimada: "bg-aviso text-tinta",
+  sem_dados: "bg-superficie-2 text-tinta-suave",
 };
 
 type Resultado =
@@ -69,29 +69,29 @@ export function PainelAprendizado() {
   );
 
   const botao =
-    "rounded border border-gray-300 px-2 py-0.5 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+    "rounded border border-linha px-2 py-0.5 text-xs text-tinta hover:bg-superficie-2 disabled:opacity-50";
 
   return (
-    <section className="mt-4 rounded border border-gray-200 bg-white p-4">
-      <h2 className="text-lg font-semibold text-gray-900">O que o Falange aprendeu</h2>
-      <p className="mt-1 text-xs text-gray-500">
+    <section className="mt-4 rounded border border-linha bg-superficie p-4">
+      <h2 className="text-lg font-semibold text-tinta">O que o Falange aprendeu</h2>
+      <p className="mt-1 text-xs text-tinta-suave">
         Sai das escolhas do time, nao de palpite da IA.
       </p>
 
       {erro && (
-        <p className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
           {erro}
         </p>
       )}
       {resultado?.tipo === "erro" && (
-        <p className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
           Nao foi possivel carregar: {resultado.mensagem}
         </p>
       )}
 
-      <h3 className="mt-3 text-xs font-medium text-gray-700">Estimativas</h3>
+      <h3 className="mt-3 text-xs font-medium text-tinta">Estimativas</h3>
       {classes.length === 0 ? (
-        <p className="mt-1 text-xs text-gray-400">
+        <p className="mt-1 text-xs text-tinta-suave">
           Ainda sem task concluida com os dois marcos de tempo.
         </p>
       ) : (
@@ -108,38 +108,38 @@ export function PainelAprendizado() {
         </ul>
       )}
 
-      <h3 className="mt-3 text-xs font-medium text-gray-700">Correcoes mais comuns</h3>
+      <h3 className="mt-3 text-xs font-medium text-tinta">Correcoes mais comuns</h3>
       {perfil && perfil.ajustes_comuns.length > 0 ? (
         <ul className="mt-1 space-y-1">
           {perfil.ajustes_comuns.map((frase) => (
-            <li key={frase} className="text-xs text-gray-600">
+            <li key={frase} className="text-xs text-tinta-suave">
               {frase}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-1 text-xs text-gray-400">Ninguem corrigiu a IA ainda.</p>
+        <p className="mt-1 text-xs text-tinta-suave">Ninguem corrigiu a IA ainda.</p>
       )}
 
       {inferidas.length > 0 && (
         <>
-          <h3 className="mt-3 text-xs font-medium text-gray-700">
+          <h3 className="mt-3 text-xs font-medium text-tinta">
             Padroes aguardando confirmacao
           </h3>
           <ul className="mt-1 space-y-2">
             {inferidas.map((preferencia) => (
               <li
                 key={preferencia.id}
-                className="rounded border border-amber-300 bg-amber-50 p-2"
+                className="rounded border border-aviso bg-aviso-fundo p-2"
               >
-                <p className="text-xs text-amber-900">{preferencia.descricao}</p>
+                <p className="text-xs text-tinta">{preferencia.descricao}</p>
                 <div className="mt-1.5 flex gap-1.5">
                   {podeAtivar && (
                     <button
                       type="button"
                       disabled={ocupado}
                       onClick={() => alternar(preferencia.id, true)}
-                      className="rounded bg-gray-900 px-2 py-0.5 text-xs font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+                      className="rounded bg-marca px-2 py-0.5 text-xs font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
                     >
                       Confirmar
                     </button>
@@ -161,20 +161,20 @@ export function PainelAprendizado() {
         </>
       )}
 
-      <h3 className="mt-3 text-xs font-medium text-gray-700">Preferencias ativas</h3>
+      <h3 className="mt-3 text-xs font-medium text-tinta">Preferencias ativas</h3>
       {ativas.length === 0 ? (
-        <p className="mt-1 text-xs text-gray-400">Nenhuma ainda.</p>
+        <p className="mt-1 text-xs text-tinta-suave">Nenhuma ainda.</p>
       ) : (
         <ul className="mt-1 space-y-1">
           {ativas.map((preferencia) => (
             <li
               key={preferencia.id}
-              className="flex items-center gap-2 rounded border border-gray-200 p-2"
+              className="flex items-center gap-2 rounded border border-linha p-2"
             >
-              <span className="min-w-0 text-xs text-gray-700">
+              <span className="min-w-0 text-xs text-tinta">
                 {preferencia.descricao}
               </span>
-              <span className="text-xs text-gray-400">{preferencia.origem}</span>
+              <span className="text-xs text-tinta-suave">{preferencia.origem}</span>
               {podeMexer && (
                 <button
                   type="button"

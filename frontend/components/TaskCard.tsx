@@ -28,11 +28,12 @@ const ROTULO_STATUS: Record<Status, string> = {
   concluida: "Concluida",
 };
 
-// Cor por prioridade: alta chama atencao, baixa recua.
+// Cor por prioridade: mais quente, mais urgente. Fundo da paleta leva
+// texto tinta, e o rotulo vai escrito sempre (cor nunca anda sozinha).
 const ESTILO_PRIORIDADE: Record<Prioridade, string> = {
-  alta: "bg-red-100 text-red-700",
-  media: "bg-gray-100 text-gray-700",
-  baixa: "bg-gray-100 text-gray-500",
+  alta: "bg-prioridade-alta text-tinta",
+  media: "bg-prioridade-media text-tinta",
+  baixa: "bg-prioridade-baixa text-tinta",
 };
 
 interface TaskCardProps {
@@ -124,11 +125,11 @@ export function TaskCard({
     });
 
   const botao =
-    "rounded border border-gray-300 bg-white px-2 py-0.5 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+    "rounded border border-linha bg-superficie px-2 py-0.5 text-xs text-tinta hover:bg-superficie-2 disabled:opacity-50";
 
   return (
     <article
-      className={`rounded border bg-white p-3 ${bloqueada ? "border-red-300" : "border-gray-200"}`}
+      className={`rounded border bg-superficie p-3 ${bloqueada ? "border-pedra-forte" : "border-linha"}`}
     >
       {editando ? (
         <TaskCardEdicao
@@ -139,20 +140,20 @@ export function TaskCard({
         />
       ) : (
         <>
-          <h3 className="text-sm font-medium text-gray-900">
-            <span className="mr-1 text-gray-400">#{task.id}</span>
+          <h3 className="text-sm font-medium text-tinta">
+            <span className="mr-1 text-tinta-suave">#{task.id}</span>
             {task.titulo}
           </h3>
 
           {task.descricao && (
-            <p className="mt-2 line-clamp-3 whitespace-pre-line text-xs text-gray-600">
+            <p className="mt-2 line-clamp-3 whitespace-pre-line text-xs text-tinta-suave">
               {task.descricao}
             </p>
           )}
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
             {bloqueada && (
-              <span className="rounded bg-red-100 px-2 py-0.5 font-medium text-red-700">
+              <span className="rounded bg-pedra px-2 py-0.5 font-medium text-tinta">
                 Bloqueada
               </span>
             )}
@@ -161,7 +162,7 @@ export function TaskCard({
               // PODE fazer. A marca informa quem le depois, nao acusa quem
               // fechou.
               <span
-                className="rounded bg-amber-100 px-2 py-0.5 font-medium text-amber-800"
+                className="rounded bg-aviso px-2 py-0.5 font-medium text-tinta"
                 title="Nenhum criterio foi ligado a uma evidencia"
               >
                 sem evidencia
@@ -171,7 +172,7 @@ export function TaskCard({
               // Mesma cor do "sem evidencia": mudar o combinado com a task
               // andando e permitido ao humano, e a marca so conta que houve.
               <span
-                className="rounded bg-amber-100 px-2 py-0.5 font-medium text-amber-800"
+                className="rounded bg-aviso px-2 py-0.5 font-medium text-tinta"
                 title={task.criterios_alterados_apos_inicio
                   .map(
                     (a) =>
@@ -187,19 +188,19 @@ export function TaskCard({
             >
               {task.prioridade}
             </span>
-            <span className="rounded bg-gray-100 px-2 py-0.5 text-gray-700">
+            <span className="rounded bg-superficie-2 px-2 py-0.5 text-tinta">
               {task.estimativa}
             </span>
-            <span className="rounded bg-gray-100 px-2 py-0.5 text-gray-700">
+            <span className="rounded bg-superficie-2 px-2 py-0.5 text-tinta">
               {task.bloco}
             </span>
             {task.responsavel && (
-              <span className="rounded bg-gray-100 px-2 py-0.5 text-gray-700">
+              <span className="rounded bg-superficie-2 px-2 py-0.5 text-tinta">
                 {task.responsavel}
               </span>
             )}
             {travando > 0 && (
-              <span className="rounded bg-amber-100 px-2 py-0.5 text-amber-800">
+              <span className="rounded bg-aviso px-2 py-0.5 text-tinta">
                 travando {travando}
               </span>
             )}
@@ -207,12 +208,12 @@ export function TaskCard({
               <button
                 type="button"
                 onClick={() => setVerNotas((v) => !v)}
-                className="rounded bg-sky-100 px-2 py-0.5 text-sky-800 hover:bg-sky-200"
+                className="rounded bg-linha px-2 py-0.5 text-tinta hover:bg-superficie-2"
               >
                 {notas.length} nota{notas.length > 1 ? "s" : ""}
               </button>
             )}
-            <span className="text-gray-400">ha {diasDesde(task.criada_em)}d</span>
+            <span className="text-tinta-suave">ha {diasDesde(task.criada_em)}d</span>
           </div>
 
           {task.criterios.length > 0 && (
@@ -225,7 +226,7 @@ export function TaskCard({
                 return (
                   <li
                     key={criterio.id}
-                    className="flex items-start gap-1.5 text-xs text-gray-600"
+                    className="flex items-start gap-1.5 text-xs text-tinta-suave"
                   >
                     {/*
                       Quadradinho, nao <input type="checkbox">: nao e campo.
@@ -236,14 +237,14 @@ export function TaskCard({
                       aria-hidden
                       className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border text-[9px] leading-none ${
                         cumprido
-                          ? "border-green-600 bg-green-600 text-white"
-                          : "border-gray-300"
+                          ? "border-sucesso bg-sucesso text-tinta-inversa"
+                          : "border-linha"
                       }`}
                     >
                       {cumprido ? "✓" : ""}
                     </span>
                     <span
-                      className={cumprido ? "text-gray-400 line-through" : ""}
+                      className={cumprido ? "text-tinta-suave line-through" : ""}
                       title={
                         cumprido
                           ? `verificado pela evidencia #${criterio.evidencia_id}`
@@ -260,11 +261,11 @@ export function TaskCard({
 
           {task.depende_de.length > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="text-gray-500">depende de</span>
+              <span className="text-tinta-suave">depende de</span>
               {task.depende_de.map((outra) => (
                 <span
                   key={outra}
-                  className="flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-gray-700"
+                  className="flex items-center gap-1 rounded bg-superficie-2 px-2 py-0.5 text-tinta"
                 >
                   #{outra}
                   {podeBloqueio && (
@@ -272,7 +273,7 @@ export function TaskCard({
                       type="button"
                       disabled={ocupado}
                       onClick={() => soltarDe(outra)}
-                      className="text-gray-400 hover:text-red-600 disabled:opacity-50"
+                      className="text-tinta-suave hover:text-perigo disabled:opacity-50"
                       aria-label={`Soltar #${task.id} de #${outra}`}
                       title="soltar"
                     >
@@ -285,17 +286,17 @@ export function TaskCard({
           )}
 
           {verNotas && notas.length > 0 && (
-            <ul className="mt-2 space-y-1 rounded bg-sky-50 p-2">
+            <ul className="mt-2 space-y-1 rounded bg-superficie-2 p-2">
               {notas.map((nota) => (
-                <li key={nota.id} className="text-xs text-sky-900">
+                <li key={nota.id} className="text-xs text-tinta">
                   {nota.texto}
-                  {nota.autor && <span className="text-sky-700"> - {nota.autor}</span>}
+                  {nota.autor && <span className="text-tinta-suave"> - {nota.autor}</span>}
                 </li>
               ))}
             </ul>
           )}
 
-          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-gray-100 pt-2">
+          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-linha pt-2">
             {podeStatus && posicao > 0 && (
               <button
                 type="button"
@@ -355,7 +356,7 @@ export function TaskCard({
                 placeholder="esperar por #"
                 value={idBloqueadora}
                 onChange={(e) => setIdBloqueadora(e.target.value)}
-                className="w-32 rounded border border-gray-300 px-2 py-1 text-xs"
+                className="w-32 rounded border border-linha px-2 py-1 text-xs"
                 aria-label="Id da task de quem esta depende"
               />
               <button
@@ -370,11 +371,11 @@ export function TaskCard({
           )}
 
           {confirmandoExclusao && (
-            <div className="mt-2 flex items-center gap-2 rounded bg-red-50 p-2 text-xs text-red-800">
+            <div className="mt-2 flex items-center gap-2 rounded bg-perigo-fundo p-2 text-xs text-perigo">
               <span>Apagar #{task.id}?</span>
               <button
                 type="button"
-                className="rounded bg-red-600 px-2 py-0.5 font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded bg-perigo px-2 py-0.5 font-medium text-tinta-inversa hover:bg-perigo/90 disabled:opacity-50"
                 disabled={ocupado}
                 onClick={apagar}
               >
@@ -394,7 +395,7 @@ export function TaskCard({
       )}
 
       {erro && (
-        <p className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
           {erro}
         </p>
       )}

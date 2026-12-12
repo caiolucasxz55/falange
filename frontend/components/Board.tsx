@@ -98,10 +98,10 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900">
+        <h2 className="text-lg font-semibold text-tinta">
           Tasks
           {resultado?.tipo === "ok" && (
-            <span className="ml-2 text-sm font-normal text-gray-500">
+            <span className="ml-2 text-sm font-normal text-tinta-suave">
               ({resultado.tasks.length})
             </span>
           )}
@@ -109,14 +109,14 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
         <button
           type="button"
           onClick={onRecarregar}
-          className="rounded border border-gray-300 bg-white px-3 py-1 text-sm text-gray-700 hover:bg-gray-50"
+          className="rounded border border-linha bg-superficie px-3 py-1 text-sm text-tinta hover:bg-superficie-2"
         >
           Recarregar
         </button>
       </div>
 
       {resultado?.tipo === "erro" && (
-        <p className="mb-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p className="mb-3 rounded border border-perigo-linha bg-perigo-fundo p-3 text-sm text-perigo">
           Nao foi possivel carregar as tasks: {resultado.mensagem}
         </p>
       )}
@@ -126,10 +126,10 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
           // O backend ja devolve por prioridade; filtrar preserva a ordem.
           const daColuna = tasks.filter((t) => t.status === status);
           return (
-            <div key={status} className="rounded bg-gray-100/70 p-2">
-              <h3 className="mb-2 px-1 text-sm font-medium text-gray-700">
+            <div key={status} className="rounded bg-superficie-2 p-2">
+              <h3 className="mb-2 px-1 text-sm font-medium text-tinta">
                 {ROTULO_COLUNA[status]}
-                <span className="ml-1 text-gray-400">({daColuna.length})</span>
+                <span className="ml-1 text-tinta-suave">({daColuna.length})</span>
               </h3>
               <div className="space-y-2">
                 {daColuna.map((task) => (
@@ -143,7 +143,7 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
                   />
                 ))}
                 {daColuna.length === 0 && (
-                  <p className="px-1 py-4 text-center text-xs text-gray-400">
+                  <p className="px-1 py-4 text-center text-xs text-tinta-suave">
                     {carregando ? "Carregando..." : "Nenhuma task"}
                   </p>
                 )}

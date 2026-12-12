@@ -6,11 +6,11 @@ import { mensagemDoErro, verEvolucao } from "@/lib/api";
 import type { Evolucao, PrevisaoMarco, VereditoMarco } from "@/types/task";
 
 const ESTILO_VEREDITO: Record<VereditoMarco, string> = {
-  no_prazo: "bg-green-100 text-green-800",
-  em_risco: "bg-amber-100 text-amber-900",
-  atrasado: "bg-red-100 text-red-700",
-  sem_data: "bg-gray-100 text-gray-600",
-  concluido: "bg-gray-100 text-gray-500",
+  no_prazo: "bg-sucesso-fundo text-sucesso",
+  em_risco: "bg-aviso text-tinta",
+  atrasado: "bg-perigo-fundo text-perigo",
+  sem_data: "bg-superficie-2 text-tinta-suave",
+  concluido: "bg-superficie-2 text-tinta-suave",
 };
 
 const ROTULO_VEREDITO: Record<VereditoMarco, string> = {
@@ -55,12 +55,12 @@ function Barras({ semanas, valores }: { semanas: string[]; valores: number[] }) 
     >
       {valores.map((valor, i) => (
         <div key={semanas[i]} className="flex flex-1 flex-col items-center gap-1">
-          <span className="text-[10px] leading-none text-gray-600">
+          <span className="text-[10px] leading-none text-tinta-suave">
             {valor > 0 ? valor : ""}
           </span>
           <div className="flex h-20 w-full items-end">
             <div
-              className="w-full rounded-sm bg-gray-800"
+              className="w-full rounded-sm bg-sucesso"
               // Minimo de 2px no valor zero: a coluna vazia precisa de uma
               // marca, ou a semana some do grafico e parece nao ter
               // existido.
@@ -70,7 +70,7 @@ function Barras({ semanas, valores }: { semanas: string[]; valores: number[] }) 
               }}
             />
           </div>
-          <span className="text-[10px] leading-none text-gray-400">
+          <span className="text-[10px] leading-none text-tinta-suave">
             {diaMes(semanas[i])}
           </span>
         </div>
@@ -85,25 +85,25 @@ function Marco({ marco }: { marco: PrevisaoMarco }) {
     : 0;
 
   return (
-    <li className="rounded border border-gray-200 p-2">
+    <li className="rounded border border-linha p-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-gray-800">{marco.nome}</span>
+        <span className="text-xs font-medium text-tinta">{marco.nome}</span>
         <span
           className={`rounded px-2 py-0.5 text-xs font-medium ${ESTILO_VEREDITO[marco.veredito]}`}
         >
           {ROTULO_VEREDITO[marco.veredito]}
         </span>
         {marco.data_alvo && (
-          <span className="text-xs text-gray-500">{diaMes(marco.data_alvo)}</span>
+          <span className="text-xs text-tinta-suave">{diaMes(marco.data_alvo)}</span>
         )}
-        <span className="ml-auto text-xs text-gray-500">
+        <span className="ml-auto text-xs text-tinta-suave">
           {marco.tasks_concluidas}/{marco.tasks_total}
         </span>
       </div>
 
-      <div className="mt-1.5 h-1 w-full rounded bg-gray-100">
+      <div className="mt-1.5 h-1 w-full rounded bg-superficie-2">
         <div
-          className="h-1 rounded bg-gray-700"
+          className="h-1 rounded bg-sucesso"
           style={{ width: `${feito}%` }}
         />
       </div>
@@ -113,7 +113,7 @@ function Marco({ marco }: { marco: PrevisaoMarco }) {
         de software sobre prazo nao convence ninguem -- com razao. Com a
         conta a vista, quem discorda tem onde apontar.
       */}
-      <p className="mt-1.5 text-xs text-gray-500">{marco.motivo}</p>
+      <p className="mt-1.5 text-xs text-tinta-suave">{marco.motivo}</p>
     </li>
   );
 }
@@ -135,9 +135,9 @@ export function PainelEvolucao() {
 
   if (erro) {
     return (
-      <section className="mt-4 rounded border border-gray-200 bg-white p-4">
-        <h2 className="text-lg font-semibold text-gray-900">Evolucao</h2>
-        <p className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+      <section className="mt-4 rounded border border-linha bg-superficie p-4">
+        <h2 className="text-lg font-semibold text-tinta">Evolucao</h2>
+        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
           Nao foi possivel carregar: {erro}
         </p>
       </section>
@@ -150,8 +150,8 @@ export function PainelEvolucao() {
   const total = throughput.concluidas.reduce((a, b) => a + b, 0);
 
   return (
-    <section className="mt-4 rounded border border-gray-200 bg-white p-4">
-      <h2 className="text-lg font-semibold text-gray-900">Evolucao</h2>
+    <section className="mt-4 rounded border border-linha bg-superficie p-4">
+      <h2 className="text-lg font-semibold text-tinta">Evolucao</h2>
 
       {/*
         O aviso vem ANTES dos numeros, de proposito: um grafico quase
@@ -160,14 +160,14 @@ export function PainelEvolucao() {
         painel mentindo por omissao.
       */}
       {dados.aviso && (
-        <p className="mt-2 rounded border border-sky-200 bg-sky-50 p-2 text-xs text-sky-900">
+        <p className="mt-2 rounded border border-linha bg-superficie-2 p-2 text-xs text-tinta">
           {dados.aviso}
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-gray-600">
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-tinta-suave">
         <span>
-          <strong className="text-gray-900">{total}</strong> concluidas em 8
+          <strong className="text-tinta">{total}</strong> concluidas em 8
           semanas
         </span>
         <span>
@@ -175,11 +175,11 @@ export function PainelEvolucao() {
           {ciclo.mediana_dias === null ? (
             // Nulo e nao zero: zero diria "o time entrega
             // instantaneamente"; nulo diz "ainda nao da para saber".
-            <span className="text-gray-400">ainda nao da para saber</span>
+            <span className="text-tinta-suave">ainda nao da para saber</span>
           ) : (
             <>
-              <strong className="text-gray-900">{ciclo.mediana_dias}d</strong>{" "}
-              <span className="text-gray-400">
+              <strong className="text-tinta">{ciclo.mediana_dias}d</strong>{" "}
+              <span className="text-tinta-suave">
                 (n={ciclo.n}
                 {ciclo.n < 5 && ", amostra pequena"})
               </span>
@@ -195,7 +195,7 @@ export function PainelEvolucao() {
         baixo, e quem le precisa saber a direcao do erro.
       */}
       {ciclo.sem_inicio_na_janela > 0 && (
-        <p className="mt-1 text-xs text-amber-800">
+        <p className="mt-1 text-xs text-tinta">
           {ciclo.sem_inicio_na_janela} conclusao(oes) comecaram antes da
           janela e ficaram de fora do ciclo; a mediana esta puxada para
           baixo.
@@ -207,10 +207,10 @@ export function PainelEvolucao() {
       </div>
 
       {Object.keys(throughput.por_bloco).length > 0 && (
-        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500">
+        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-tinta-suave">
           {Object.entries(throughput.por_bloco).map(([bloco, valores]) => (
             <li key={bloco}>
-              {bloco}: <span className="text-gray-700">{valores.reduce((a, b) => a + b, 0)}</span>
+              {bloco}: <span className="text-tinta">{valores.reduce((a, b) => a + b, 0)}</span>
             </li>
           ))}
         </ul>
@@ -218,7 +218,7 @@ export function PainelEvolucao() {
 
       {marcos.length > 0 && (
         <>
-          <h3 className="mt-4 text-sm font-medium text-gray-800">Marcos</h3>
+          <h3 className="mt-4 text-sm font-medium text-tinta">Marcos</h3>
           <ul className="mt-2 space-y-2">
             {marcos.map((marco) => (
               <Marco key={marco.id} marco={marco} />

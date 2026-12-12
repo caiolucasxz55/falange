@@ -46,9 +46,11 @@ export function Cabecalho({ onEntrar }: CabecalhoProps) {
 
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
+      {/* Faixa da marca: as quatro bandas da paleta, na linha de cima. */}
+      <div aria-hidden="true" className="faixa-marca h-1 basis-full" />
       <div>
-        <h1 className="text-2xl font-semibold text-gray-900">Falange</h1>
-        <p className="mt-1 mb-2 text-sm text-gray-500">
+        <h1 className="text-2xl font-semibold text-tinta">Falange</h1>
+        <p className="mt-1 mb-2 text-sm text-tinta-suave">
           A lista atualiza sozinha a cada 15s enquanto a aba estiver visivel.
         </p>
         <SeletorProjeto />
@@ -57,38 +59,38 @@ export function Cabecalho({ onEntrar }: CabecalhoProps) {
       <div className="flex flex-col items-end gap-1 text-sm">
         {eu.sem_login ? (
           <>
-            <span className="rounded bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900">
+            <span className="rounded bg-aviso px-2 py-1 text-xs font-medium text-tinta">
               sem login
             </span>
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-tinta-suave">
               tratado como admin (EXIGIR_LOGIN=false)
             </span>
             <button
               type="button"
               onClick={onEntrar}
-              className="mt-1 text-xs text-gray-600 underline hover:text-gray-900"
+              className="mt-1 text-xs text-tinta-suave underline hover:text-tinta"
             >
               entrar com uma conta
             </button>
           </>
         ) : (
           <>
-            <span className="font-medium text-gray-900">{eu.usuario?.nome}</span>
-            <span className="text-xs text-gray-500">
+            <span className="font-medium text-tinta">{eu.usuario?.nome}</span>
+            <span className="text-xs text-tinta-suave">
               {eu.papel ? `${ROTULO_PAPEL[eu.papel]} - ${RESUMO_PAPEL[eu.papel]}` : ""}
             </span>
             <div className="mt-1 flex gap-3">
               <button
                 type="button"
                 onClick={() => setTrocando((v) => !v)}
-                className="text-xs text-gray-600 underline hover:text-gray-900"
+                className="text-xs text-tinta-suave underline hover:text-tinta"
               >
                 {trocando ? "cancelar" : "trocar senha"}
               </button>
               <button
                 type="button"
                 onClick={encerrar}
-                className="text-xs text-gray-600 underline hover:text-gray-900"
+                className="text-xs text-tinta-suave underline hover:text-tinta"
               >
                 sair
               </button>
@@ -125,9 +127,9 @@ function TrocaDeSenha({ onPronto }: { onPronto: () => void }) {
   return (
     <form
       onSubmit={submeter}
-      className="w-full rounded border border-gray-200 bg-gray-50 p-3"
+      className="w-full rounded border border-linha bg-superficie-2 p-3"
     >
-      <p className="mb-2 text-xs text-gray-600">
+      <p className="mb-2 text-xs text-tinta-suave">
         Trocar a senha encerra todas as sessoes, inclusive esta.
       </p>
       <div className="flex flex-wrap items-end gap-2">
@@ -138,7 +140,7 @@ function TrocaDeSenha({ onPronto }: { onPronto: () => void }) {
           placeholder="senha atual"
           required
           autoComplete="current-password"
-          className="rounded border border-gray-300 px-2 py-1 text-sm"
+          className="rounded border border-linha px-2 py-1 text-sm"
         />
         <input
           type="password"
@@ -148,17 +150,17 @@ function TrocaDeSenha({ onPronto }: { onPronto: () => void }) {
           required
           minLength={10}
           autoComplete="new-password"
-          className="rounded border border-gray-300 px-2 py-1 text-sm"
+          className="rounded border border-linha px-2 py-1 text-sm"
         />
         <button
           type="submit"
-          className="rounded bg-gray-900 px-3 py-1 text-sm font-medium text-white hover:bg-gray-700"
+          className="rounded bg-marca px-3 py-1 text-sm font-medium text-tinta hover:bg-marca-hover"
         >
           Trocar
         </button>
       </div>
       {erro !== null && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-perigo">
           {erro}
         </p>
       )}

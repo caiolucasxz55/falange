@@ -88,21 +88,21 @@ export function PainelMarcos() {
   }
 
   const campo =
-    "rounded border border-gray-300 px-2 py-1 text-xs text-gray-900 placeholder:text-gray-400";
+    "rounded border border-linha px-2 py-1 text-xs text-tinta placeholder:text-tinta-fraca";
   const botao =
-    "rounded border border-gray-300 bg-white px-2 py-0.5 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+    "rounded border border-linha bg-superficie px-2 py-0.5 text-xs text-tinta hover:bg-superficie-2 disabled:opacity-50";
 
   return (
-    <section className="mt-4 rounded border border-gray-200 bg-white p-4">
-      <h2 className="text-lg font-semibold text-gray-900">Marcos</h2>
-      <p className="mt-1 text-xs text-gray-500">
+    <section className="mt-4 rounded border border-linha bg-superficie p-4">
+      <h2 className="text-lg font-semibold text-tinta">Marcos</h2>
+      <p className="mt-1 text-xs text-tinta-suave">
         A entrega com data. Da dado real a &quot;pre-requisito de uma entrega
         proxima&quot; na regra de prioridade: task de marco que vence em ate 7
         dias sobe no ranking. A previsao de prazo aparece em Evolucao.
       </p>
 
       {!podeGerir && (
-        <p className="mt-2 text-xs text-gray-500">
+        <p className="mt-2 text-xs text-tinta-suave">
           Criar e fechar marco e de admin ou lead. Voce ve a lista.
         </p>
       )}
@@ -127,27 +127,27 @@ export function PainelMarcos() {
             type="button"
             disabled={ocupado || nome.trim().length < 2}
             onClick={criar}
-            className="rounded bg-gray-900 px-3 py-1 text-xs font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+            className="rounded bg-marca px-3 py-1 text-xs font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
           >
             Criar marco
           </button>
-          <span className="text-xs text-gray-400">data e opcional</span>
+          <span className="text-xs text-tinta-suave">data e opcional</span>
         </div>
       )}
 
       {erro && (
-        <p className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
           {erro}
         </p>
       )}
       {erroCarga && (
-        <p className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
           Nao foi possivel carregar: {erroCarga}
         </p>
       )}
 
       {marcos?.length === 0 && (
-        <p className="mt-3 text-xs text-gray-500">Nenhum marco ainda.</p>
+        <p className="mt-3 text-xs text-tinta-suave">Nenhum marco ainda.</p>
       )}
 
       {marcos && marcos.length > 0 && (
@@ -155,18 +155,18 @@ export function PainelMarcos() {
           {marcos.map((marco) => {
             const fechado = marco.fechado_em !== null;
             return (
-              <li key={marco.id} className="rounded border border-gray-200 p-2">
+              <li key={marco.id} className="rounded border border-linha p-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`text-xs font-medium ${fechado ? "text-gray-400 line-through" : "text-gray-800"}`}
+                    className={`text-xs font-medium ${fechado ? "text-tinta-suave line-through" : "text-tinta"}`}
                   >
                     {marco.nome}
                   </span>
-                  <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+                  <span className="rounded bg-superficie-2 px-2 py-0.5 text-xs text-tinta-suave">
                     {dataCurta(marco.data_alvo)}
                   </span>
                   {fechado && (
-                    <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-500">
+                    <span className="rounded bg-superficie-2 px-2 py-0.5 text-xs text-tinta-suave">
                       fechado
                     </span>
                   )}
@@ -195,7 +195,7 @@ export function PainelMarcos() {
                 </div>
 
                 {confirmando === marco.id && (
-                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded bg-red-50 p-2 text-xs text-red-800">
+                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded bg-perigo-fundo p-2 text-xs text-perigo">
                     {/*
                       Dizer o que NAO acontece e tao importante quanto o
                       que acontece: "apagar" soa como se levasse o
@@ -207,7 +207,7 @@ export function PainelMarcos() {
                     </span>
                     <button
                       type="button"
-                      className="rounded bg-red-600 px-2 py-0.5 font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                      className="rounded bg-perigo px-2 py-0.5 font-medium text-tinta-inversa hover:bg-perigo/90 disabled:opacity-50"
                       disabled={ocupado}
                       onClick={() =>
                         executar(async () => {

@@ -1,0 +1,282 @@
+// Guarda das cores do Falange (docs/visual.md, Etapa 1). Node puro.
+//
+// 1. Falha se algum .ts/.tsx de app/, components/ ou lib/ usa cor crua do
+//    Tailwind (gray-500, red-50, white...) ou cor literal (hex, rgb(), hsl()).
+// 2. Le os tokens de app/globals.css, resolve var() e color-mix() em cada
+//    modo e calcula o contraste WCAG dos pares de texto x fundo. Falha
+//    abaixo do minimo.
+//
+// Pares vem de dois lugares:
+//   - do uso: toda string de classes que junta text-<token> e bg-<token>
+//     vira um par; text-<token> sem bg na mesma string e conferido contra
+//     os fundos de base (fundo, superficie, superficie-2), onde ele cai;
+//   - de PARES_DECLARADOS, para o que o uso nao mostra (modo war room antes
+//     da tela dele, anel de foco).
+//
+// Uso: node scripts/checar-cores.mjs [--verboso]
+
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const RAIZ = fileURLToPath(new URL("..", import.meta.url));
+const PASTAS = ["app", "components", "lib"];
+const CSS = join(RAIZ, "app", "globals.css");
+const VERBOSO = process.argv.includes("--verboso");
+
+// WCAG 2.x: 4.5 texto normal; 3.0 para placeholder/desabilitado e para
+// indicador nao textual (anel de foco).
+const MIN_TEXTO = 4.5;
+const MIN_NAO_TEXTO = 3.0;
+// Texto que o doc reserva para placeholder e desabilitado.
+const SO_NAO_TEXTO = new Set(["tinta-fraca"]);
+const FUNDOS_BASE = ["fundo", "superficie", "superficie-2"];
+
+const PARES_DECLARADOS = [
+  // Anel de foco (2px marca-forte) sobre as superficies de base.
+  ...FUNDOS_BASE.map((f) => ({ modo: "claro", texto: "anel", fundo: f, min: MIN_NAO_TEXTO, origem: "anel de foco" })),
+  // War room: o doc fixa estes valores e mede a paleta sobre o fundo escuro.
+  // Sobre a superficie do modo a brasa-1 cai a 4.37: quem decide o uso e a
+  // Etapa 4, que entra aqui com os pares dela.
+  ...["tinta", "tinta-suave", "sucesso", "brasa-1", "brasa-2", "brasa-3", "brasa-4"].map((t) => ({
+    modo: "war-room",
+    texto: t,
+    fundo: "fundo",
+    min: MIN_TEXTO,
+    origem: "doc (Etapa 4)",
+  })),
+  ...["tinta", "tinta-suave"].map((t) => ({
+    modo: "war-room",
+    texto: t,
+    fundo: "superficie",
+    min: MIN_TEXTO,
+    origem: "doc (Etapa 4)",
+  })),
+];
+
+// --------------------------------------------------------------- 1. varredura
+
+const FAMILIAS =
+  "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+const PREFIXOS =
+  "bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|outline|fill|stroke|from|via|to|divide|placeholder|accent|caret|decoration|shadow";
+const RE_CRUA = new RegExp(
+  `(?<![\\w-])(?:[\\w-]+:)*(?:${PREFIXOS})-(?:(?:${FAMILIAS})-(?:50|[1-9]00|950)|white|black)(?:\\/\\d+)?(?![\\w-])`,
+  "g",
+);
+const RE_LITERAL = /#[0-9a-fA-F]{3,8}(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/g;
+
+function arquivos(pasta) {
+  const saida = [];
+  for (const nome of readdirSync(pasta)) {
+    const caminho = join(pasta, nome);
+    if (statSync(caminho).isDirectory()) saida.push(...arquivos(caminho));
+    else if (/\.tsx?$/.test(nome)) saida.push(caminho);
+  }
+  return saida;
+}
+
+const fontes = PASTAS.flatMap((p) => arquivos(join(RAIZ, p))).map((caminho) => ({
+  caminho: relative(RAIZ, caminho).replaceAll("\\", "/"),
+  texto: readFileSync(caminho, "utf8"),
+}));
+
+const violacoes = [];
+for (const { caminho, texto } of fontes) {
+  texto.split(/\r?\n/).forEach((linha, i) => {
+    for (const re of [RE_CRUA, RE_LITERAL]) {
+      for (const m of linha.matchAll(re)) violacoes.push(`${caminho}:${i + 1}: ${m[0]}`);
+    }
+  });
+}
+
+// ------------------------------------------------------------- 2. os tokens
+
+function blocos(css) {
+  const limpo = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const saida = [];
+  for (const m of limpo.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const seletores = m[1].split(";").pop().trim().split(",").map((s) => s.trim());
+    const decls = {};
+    for (const d of m[2].matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)) decls[d[1]] = d[2].trim();
+    saida.push({ seletores, decls });
+  }
+  return saida;
+}
+
+const todosBlocos = blocos(readFileSync(CSS, "utf8"));
+// Um modo e o elemento com data-modo: ele declara o que casa com
+// [data-modo] ou [data-modo="x"]; o resto ele herda, JA calculado, do :root.
+const MODOS = { claro: null, "war-room": 'war-room' };
+
+function declaracoes(modo) {
+  const casa = (s) =>
+    modo === null ? s === ":root" : s === "[data-modo]" || s === `[data-modo="${modo}"]`;
+  const decls = {};
+  for (const b of todosBlocos) if (b.seletores.some(casa)) Object.assign(decls, b.decls);
+  return decls;
+}
+
+const DECL_RAIZ = declaracoes(null);
+
+function hexParaRgb(hex) {
+  let h = hex.slice(1);
+  if (h.length === 3) h = [...h].map((c) => c + c).join("");
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+}
+
+// Separa argumentos na virgula de primeiro nivel.
+function argumentos(s) {
+  const saida = [];
+  let nivel = 0;
+  let atual = "";
+  for (const c of s) {
+    if (c === "(") nivel++;
+    if (c === ")") nivel--;
+    if (c === "," && nivel === 0) {
+      saida.push(atual.trim());
+      atual = "";
+    } else atual += c;
+  }
+  saida.push(atual.trim());
+  return saida;
+}
+
+function avaliar(expr, nome, modo) {
+  expr = expr.trim();
+  if (/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(expr)) return hexParaRgb(expr);
+  let m = expr.match(/^var\(--([\w-]+)\)$/);
+  if (m) return resolver(m[1], modo);
+  m = expr.match(/^color-mix\(\s*in srgb\s*,([\s\S]*)\)$/);
+  if (m) {
+    const [a, b] = argumentos(m[1]).map((arg) => {
+      const p = arg.match(/^(.*?)\s+(\d+(?:\.\d+)?)%$/);
+      return p ? { cor: p[1], pct: Number(p[2]) } : { cor: arg, pct: null };
+    });
+    const pa = a.pct ?? (b.pct === null ? 50 : 100 - b.pct);
+    const ca = avaliar(a.cor, nome, modo);
+    const cb = avaliar(b.cor, nome, modo);
+    return ca.map((v, i) => (v * pa + cb[i] * (100 - pa)) / 100);
+  }
+  throw new Error(`--${nome}: nao sei resolver "${expr}" (use hex, var() ou color-mix in srgb)`);
+}
+
+function resolver(nome, modo) {
+  const decl = modo === null ? DECL_RAIZ : declaracoes(modo);
+  if (nome in decl) return avaliar(decl[nome], nome, modo);
+  if (modo !== null) return resolver(nome, null);
+  throw new Error(`token --${nome} nao existe em app/globals.css`);
+}
+
+function luminancia(rgb) {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contraste(a, b) {
+  const [l1, l2] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+
+// --------------------------------------------------- 3. pares a partir do uso
+
+const TOKENS = new Set(Object.keys(DECL_RAIZ).concat(Object.keys(declaracoes("war-room"))));
+
+// Toda string literal (aspas ou crase) dos fontes: e onde moram as classes.
+// Dentro de um template, cada ramo entre aspas (`${x ? "a" : "b"}`) conta
+// como string propria, para nao cruzar o texto de um ramo com o fundo do
+// outro; o que sobra do template e a parte comum.
+function strings(texto) {
+  const saida = [];
+  for (const m of texto.matchAll(/"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g)) {
+    if (m[3] === undefined) {
+      saida.push(m[1] ?? m[2]);
+      continue;
+    }
+    const ramos = [...m[3].matchAll(/"([^"\n]*)"|'([^'\n]*)'/g)].map((r) => r[1] ?? r[2]);
+    saida.push(...ramos, m[3].replace(/"[^"\n]*"|'[^'\n]*'/g, " "));
+  }
+  return saida;
+}
+
+function classe(c) {
+  const partes = c.split(":");
+  const util = partes.pop();
+  const variante = partes.join(":");
+  const m = util.match(/^(text|bg)-([\w-]+?)(?:\/(\d+))?$/);
+  if (!m || !TOKENS.has(m[2])) return null;
+  return { tipo: m[1], token: m[2], alfa: m[3] ? Number(m[3]) : 100, variante };
+}
+
+const usados = new Map();
+function anotar(par) {
+  const chave = `${par.modo}|${par.texto}|${par.fundo}|${par.alfa ?? 100}`;
+  const atual = usados.get(chave);
+  if (atual) atual.onde.add(par.onde);
+  else usados.set(chave, { ...par, onde: new Set([par.onde]) });
+}
+
+for (const { caminho, texto } of fontes) {
+  for (const s of strings(texto)) {
+    const classes = s.split(/[^\w:/.\-[\]%]+/).map(classe).filter(Boolean);
+    const textos = classes.filter((c) => c.tipo === "text");
+    const fundos = classes.filter((c) => c.tipo === "bg");
+    for (const t of textos) {
+      const min = SO_NAO_TEXTO.has(t.token) || t.variante.includes("placeholder") ? MIN_NAO_TEXTO : MIN_TEXTO;
+      const compat = fundos.filter((f) => f.variante === t.variante || f.variante === "" || t.variante === "");
+      const alvos = compat.length ? compat : FUNDOS_BASE.map((f) => ({ token: f, alfa: 100 }));
+      for (const f of alvos) {
+        anotar({ modo: "claro", texto: t.token, fundo: f.token, alfa: f.alfa, min, onde: caminho, origem: "uso" });
+      }
+    }
+  }
+}
+
+// --------------------------------------------------------------- 4. relatorio
+
+const linhasPares = [];
+const reprovados = [];
+const todos = [...usados.values(), ...PARES_DECLARADOS.map((p) => ({ ...p, onde: new Set([p.origem]) }))];
+for (const p of todos) {
+  const modo = MODOS[p.modo];
+  const corTexto = resolver(p.texto, modo);
+  let corFundo = resolver(p.fundo, modo);
+  // bg-x/NN: a cor a NN% sobre a superficie em que o elemento esta.
+  if ((p.alfa ?? 100) < 100) {
+    const base = resolver("superficie", modo);
+    corFundo = corFundo.map((v, i) => (v * p.alfa + base[i] * (100 - p.alfa)) / 100);
+  }
+  const razao = contraste(corTexto, corFundo);
+  const ok = razao >= p.min;
+  const fundo = (p.alfa ?? 100) < 100 ? `${p.fundo}/${p.alfa}` : p.fundo;
+  const linha = { modo: p.modo, par: `${p.texto} / ${fundo}`, razao, min: p.min, ok, onde: [...p.onde] };
+  linhasPares.push(linha);
+  if (!ok) reprovados.push(linha);
+}
+
+linhasPares.sort((a, b) => a.modo.localeCompare(b.modo) || a.razao - b.razao);
+
+console.log(`checar-cores: ${fontes.length} arquivos, ${linhasPares.length} pares\n`);
+if (violacoes.length) {
+  console.log(`Cor crua ou literal (${violacoes.length}):`);
+  for (const v of violacoes) console.log(`  ${v}`);
+  console.log("");
+}
+
+const larg = Math.max(...linhasPares.map((l) => l.par.length));
+console.log(`${"modo".padEnd(9)} ${"texto / fundo".padEnd(larg)}  razao   min  `);
+for (const l of linhasPares) {
+  const onde = VERBOSO ? `  ${l.onde.join(", ")}` : "";
+  console.log(
+    `${l.modo.padEnd(9)} ${l.par.padEnd(larg)}  ${l.razao.toFixed(2).padStart(5)}  ${l.min.toFixed(1)}  ${l.ok ? "ok" : "REPROVADO"}${onde}`,
+  );
+}
+
+if (violacoes.length || reprovados.length) {
+  console.log(`\nfalhou: ${violacoes.length} cor(es) crua(s), ${reprovados.length} par(es) abaixo do minimo`);
+  process.exit(1);
+}
+console.log("\nok: nenhuma cor crua, todos os pares no minimo");

@@ -73,7 +73,7 @@ export function TaskCardEdicao({
   }
 
   const estilo =
-    "w-full rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 focus:border-gray-500 focus:outline-none";
+    "w-full rounded border border-linha bg-superficie px-2 py-1 text-sm text-tinta focus:border-marca-forte focus:outline-none";
 
   return (
     <form onSubmit={enviar} className="space-y-2">
@@ -156,7 +156,7 @@ export function TaskCardEdicao({
         <button
           type="submit"
           disabled={salvando}
-          className="rounded bg-gray-900 px-3 py-1 text-xs font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+          className="rounded bg-marca px-3 py-1 text-xs font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
         >
           {salvando ? "Salvando..." : "Salvar"}
         </button>
@@ -164,7 +164,7 @@ export function TaskCardEdicao({
           type="button"
           onClick={onCancelar}
           disabled={salvando}
-          className="rounded border border-gray-300 px-3 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          className="rounded border border-linha px-3 py-1 text-xs text-tinta hover:bg-superficie-2 disabled:opacity-50"
         >
           Cancelar
         </button>

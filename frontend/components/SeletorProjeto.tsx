@@ -69,7 +69,7 @@ export function SeletorProjeto() {
             value={atual.projeto.slug}
             onChange={(e) => trocar(e.target.value)}
             aria-label="Projeto"
-            className="rounded border border-gray-300 px-2 py-1 text-sm text-gray-900"
+            className="rounded border border-linha px-2 py-1 text-sm text-tinta"
           >
             {projetos.map((p) => (
               <option key={p.id} value={p.slug}>
@@ -80,19 +80,19 @@ export function SeletorProjeto() {
           <button
             type="button"
             onClick={() => setCriando((v) => !v)}
-            className="text-xs text-gray-600 underline hover:text-gray-900"
+            className="text-xs text-tinta-suave underline hover:text-tinta"
           >
             {criando ? "cancelar" : "novo projeto"}
           </button>
         </div>
       ) : (
-        <span className="text-sm text-gray-700">
+        <span className="text-sm text-tinta">
           Projeto: <strong>{atual.projeto.nome}</strong>
         </span>
       )}
 
       {erro !== null && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="text-xs text-perigo">
           {erro}
         </p>
       )}
@@ -136,7 +136,7 @@ function Novo({
         placeholder="nome"
         required
         minLength={2}
-        className="rounded border border-gray-300 px-2 py-1 text-sm"
+        className="rounded border border-linha px-2 py-1 text-sm"
       />
       <input
         value={slug}
@@ -146,11 +146,11 @@ function Novo({
         minLength={2}
         pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?"
         title="minusculas, digitos e hifen; sem hifen nas pontas"
-        className="rounded border border-gray-300 px-2 py-1 text-sm"
+        className="rounded border border-linha px-2 py-1 text-sm"
       />
       <button
         type="submit"
-        className="rounded bg-gray-900 px-3 py-1 text-sm font-medium text-white hover:bg-gray-700"
+        className="rounded bg-marca px-3 py-1 text-sm font-medium text-tinta hover:bg-marca-hover"
       >
         Criar
       </button>

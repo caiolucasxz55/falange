@@ -53,20 +53,20 @@ export function PainelUsuarios() {
   const recarregar = () => setVersao((v) => v + 1);
 
   return (
-    <section className="mb-4 rounded border border-gray-200 p-3">
+    <section className="mb-4 rounded border border-linha p-3">
       <button
         type="button"
         onClick={() => setAberto((v) => !v)}
         className="flex w-full items-center justify-between text-left"
       >
-        <h2 className="text-sm font-semibold text-gray-900">Time</h2>
-        <span className="text-xs text-gray-500">{aberto ? "fechar" : "abrir"}</span>
+        <h2 className="text-sm font-semibold text-tinta">Time</h2>
+        <span className="text-xs text-tinta-suave">{aberto ? "fechar" : "abrir"}</span>
       </button>
 
       {aberto && (
         <>
           {resultado?.tipo === "erro" && (
-            <p role="alert" className="mt-2 text-sm text-red-700">
+            <p role="alert" className="mt-2 text-sm text-perigo">
               {resultado.mensagem}
             </p>
           )}
@@ -116,21 +116,21 @@ function Linha({
   }
 
   return (
-    <li className="rounded border border-gray-100 bg-gray-50 p-2 text-sm">
+    <li className="rounded border border-linha bg-superficie-2 p-2 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="font-medium text-gray-900">{usuario.nome}</span>
-          {souEu && <span className="ml-1 text-xs text-gray-500">(voce)</span>}
-          <span className="ml-2 text-xs text-gray-500">{usuario.email}</span>
+          <span className="font-medium text-tinta">{usuario.nome}</span>
+          {souEu && <span className="ml-1 text-xs text-tinta-suave">(voce)</span>}
+          <span className="ml-2 text-xs text-tinta-suave">{usuario.email}</span>
           {!usuario.ativo && (
-            <span className="ml-2 rounded bg-gray-200 px-1 text-xs text-gray-700">
+            <span className="ml-2 rounded bg-linha px-1 text-xs text-tinta">
               inativo
             </span>
           )}
         </div>
 
         {eServico ? (
-          <span className="text-xs text-gray-500">conta de servico do MCP</span>
+          <span className="text-xs text-tinta-suave">conta de servico do MCP</span>
         ) : (
           <div className="flex items-center gap-2">
             <select
@@ -140,7 +140,7 @@ function Linha({
                   editarUsuario(usuario.id, { papel: e.target.value as Papel }),
                 )
               }
-              className="rounded border border-gray-300 px-1 py-0.5 text-xs"
+              className="rounded border border-linha px-1 py-0.5 text-xs"
             >
               {PAPEIS.map((papel) => (
                 <option key={papel} value={papel}>
@@ -154,7 +154,7 @@ function Linha({
               onClick={() =>
                 aplicar(() => editarUsuario(usuario.id, { ativo: !usuario.ativo }))
               }
-              className="text-xs text-gray-600 underline hover:text-gray-900"
+              className="text-xs text-tinta-suave underline hover:text-tinta"
             >
               {usuario.ativo ? "desativar" : "reativar"}
             </button>
@@ -163,7 +163,7 @@ function Linha({
               type="button"
               onClick={() => aplicar(() => cortarSessoes(usuario.id))}
               title="Derruba as sessoes abertas sem mexer na conta"
-              className="text-xs text-gray-600 underline hover:text-gray-900"
+              className="text-xs text-tinta-suave underline hover:text-tinta"
             >
               cortar sessoes
             </button>
@@ -172,7 +172,7 @@ function Linha({
       </div>
 
       {erro !== null && (
-        <p role="alert" className="mt-1 text-xs text-red-700">
+        <p role="alert" className="mt-1 text-xs text-perigo">
           {erro}
         </p>
       )}
@@ -202,8 +202,8 @@ function Novo({ onCriado }: { onCriado: () => void }) {
   }
 
   return (
-    <form onSubmit={submeter} className="mt-3 border-t border-gray-200 pt-3">
-      <p className="mb-2 text-xs text-gray-600">
+    <form onSubmit={submeter} className="mt-3 border-t border-linha pt-3">
+      <p className="mb-2 text-xs text-tinta-suave">
         Nova conta. Nao ha convite por email: entregue a senha a pessoa e peca
         que ela troque.
       </p>
@@ -214,7 +214,7 @@ function Novo({ onCriado }: { onCriado: () => void }) {
           placeholder="nome"
           required
           minLength={2}
-          className="rounded border border-gray-300 px-2 py-1 text-sm"
+          className="rounded border border-linha px-2 py-1 text-sm"
         />
         <input
           type="email"
@@ -222,7 +222,7 @@ function Novo({ onCriado }: { onCriado: () => void }) {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="email"
           required
-          className="rounded border border-gray-300 px-2 py-1 text-sm"
+          className="rounded border border-linha px-2 py-1 text-sm"
         />
         <input
           type="password"
@@ -232,13 +232,13 @@ function Novo({ onCriado }: { onCriado: () => void }) {
           required
           minLength={10}
           autoComplete="new-password"
-          className="rounded border border-gray-300 px-2 py-1 text-sm"
+          className="rounded border border-linha px-2 py-1 text-sm"
         />
         <div className="flex items-center gap-2">
           <select
             value={papel}
             onChange={(e) => setPapel(e.target.value as Papel)}
-            className="rounded border border-gray-300 px-2 py-1 text-sm"
+            className="rounded border border-linha px-2 py-1 text-sm"
           >
             {PAPEIS.map((p) => (
               <option key={p} value={p}>
@@ -248,14 +248,14 @@ function Novo({ onCriado }: { onCriado: () => void }) {
           </select>
           <button
             type="submit"
-            className="rounded bg-gray-900 px-3 py-1 text-sm font-medium text-white hover:bg-gray-700"
+            className="rounded bg-marca px-3 py-1 text-sm font-medium text-tinta hover:bg-marca-hover"
           >
             Criar
           </button>
         </div>
       </div>
       {erro !== null && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-perigo">
           {erro}
         </p>
       )}

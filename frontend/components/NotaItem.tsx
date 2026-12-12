@@ -79,12 +79,12 @@ export function NotaItem({ nota, onAtualizada, onApagada }: NotaItemProps) {
     });
 
   const botao =
-    "rounded border border-gray-300 px-2 py-0.5 text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+    "rounded border border-linha px-2 py-0.5 text-tinta hover:bg-superficie-2 disabled:opacity-50";
   const campo =
-    "w-full rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-900 focus:border-gray-500 focus:outline-none";
+    "w-full rounded border border-linha bg-superficie px-2 py-1 text-xs text-tinta focus:border-marca-forte focus:outline-none";
 
   return (
-    <li className={`rounded border p-2 ${nota.resolvida ? "border-gray-200 bg-gray-50" : "border-gray-200"}`}>
+    <li className={`rounded border p-2 ${nota.resolvida ? "border-linha bg-superficie-2" : "border-linha"}`}>
       {editando ? (
         <form onSubmit={salvar} className="space-y-2">
           <textarea
@@ -117,7 +117,7 @@ export function NotaItem({ nota, onAtualizada, onApagada }: NotaItemProps) {
             <button
               type="submit"
               disabled={ocupado}
-              className="rounded bg-gray-900 px-2 py-0.5 font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+              className="rounded bg-marca px-2 py-0.5 font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
             >
               {ocupado ? "Salvando..." : "Salvar"}
             </button>
@@ -134,11 +134,11 @@ export function NotaItem({ nota, onAtualizada, onApagada }: NotaItemProps) {
       ) : (
         <>
           <p
-            className={`whitespace-pre-line text-xs ${nota.resolvida ? "text-gray-400" : "text-gray-700"}`}
+            className={`whitespace-pre-line text-xs ${nota.resolvida ? "text-tinta-suave" : "text-tinta"}`}
           >
             {nota.texto}
           </p>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-400">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-tinta-suave">
             {nota.autor && <span>{nota.autor}</span>}
             {nota.task_id !== null && <span>task #{nota.task_id}</span>}
             <span>ha {diasDesde(nota.criada_em)}d</span>
@@ -179,11 +179,11 @@ export function NotaItem({ nota, onAtualizada, onApagada }: NotaItemProps) {
       )}
 
       {confirmando && (
-        <div className="mt-2 flex items-center gap-2 rounded bg-red-50 p-2 text-xs text-red-800">
+        <div className="mt-2 flex items-center gap-2 rounded bg-perigo-fundo p-2 text-xs text-perigo">
           <span>Apagar de vez?</span>
           <button
             type="button"
-            className="rounded bg-red-600 px-2 py-0.5 font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            className="rounded bg-perigo px-2 py-0.5 font-medium text-tinta-inversa hover:bg-perigo/90 disabled:opacity-50"
             disabled={ocupado}
             onClick={apagar}
           >
@@ -201,7 +201,7 @@ export function NotaItem({ nota, onAtualizada, onApagada }: NotaItemProps) {
       )}
 
       {erro && (
-        <p className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
           {erro}
         </p>
       )}

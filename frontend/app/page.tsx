@@ -43,7 +43,7 @@ function Conteudo() {
   if (carregando) {
     return (
       <main className="mx-auto w-full max-w-[90rem] px-4 py-8">
-        <p className="text-sm text-gray-500">Carregando...</p>
+        <p className="text-sm text-tinta-suave">Carregando...</p>
       </main>
     );
   }

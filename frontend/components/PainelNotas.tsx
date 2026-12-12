@@ -103,17 +103,17 @@ export function PainelNotas({ onMudou }: PainelNotasProps) {
 
   const notas = resultado?.tipo === "ok" ? resultado.notas : [];
   const estilo =
-    "w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-gray-500 focus:outline-none";
+    "w-full rounded border border-linha bg-superficie px-3 py-2 text-sm text-tinta focus:border-marca-forte focus:outline-none";
   const aba = (ativa: boolean) =>
-    `rounded px-2 py-0.5 text-xs ${ativa ? "bg-gray-900 text-white" : "border border-gray-300 text-gray-700 hover:bg-gray-50"}`;
+    `rounded px-2 py-0.5 text-xs ${ativa ? "bg-marca text-tinta" : "border border-linha text-tinta hover:bg-superficie-2"}`;
 
   return (
-    <section className="mt-4 rounded border border-gray-200 bg-white p-4">
+    <section className="mt-4 rounded border border-linha bg-superficie p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900">
+        <h2 className="text-lg font-semibold text-tinta">
           Notas
           {resultado?.tipo === "ok" && (
-            <span className="ml-2 text-sm font-normal text-gray-500">({notas.length})</span>
+            <span className="ml-2 text-sm font-normal text-tinta-suave">({notas.length})</span>
           )}
         </h2>
         <div className="flex gap-1">
@@ -133,7 +133,7 @@ export function PainelNotas({ onMudou }: PainelNotasProps) {
           </button>
         </div>
       </div>
-      <p className="mt-1 text-xs text-gray-500">
+      <p className="mt-1 text-xs text-tinta-suave">
         Problema, decisao ou duvida que precisa de mais gente, sem virar task.
       </p>
 
@@ -171,7 +171,7 @@ export function PainelNotas({ onMudou }: PainelNotasProps) {
         <button
           type="submit"
           disabled={ocupado}
-          className="w-full rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+          className="w-full rounded bg-marca px-4 py-2 text-sm font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
         >
           {ocupado ? "Registrando..." : "Registrar nota"}
         </button>
@@ -179,12 +179,12 @@ export function PainelNotas({ onMudou }: PainelNotasProps) {
       )}
 
       {erro && (
-        <p className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
           {erro}
         </p>
       )}
       {resultado?.tipo === "erro" && (
-        <p className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
           Nao foi possivel carregar as notas: {resultado.mensagem}
         </p>
       )}
@@ -201,7 +201,7 @@ export function PainelNotas({ onMudou }: PainelNotasProps) {
       </ul>
 
       {resultado?.tipo === "ok" && notas.length === 0 && (
-        <p className="mt-3 text-center text-xs text-gray-400">
+        <p className="mt-3 text-center text-xs text-tinta-suave">
           {mostrarResolvidas ? "Nenhuma nota resolvida." : "Nenhuma nota aberta."}
         </p>
       )}

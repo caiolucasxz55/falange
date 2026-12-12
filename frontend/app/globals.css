@@ -1,6 +1,144 @@
 @import "tailwindcss";
 
+/*
+ * Tokens de cor do Falange (docs/visual.md).
+ *
+ * Componente nunca usa hex nem cor crua do Tailwind: usa estes nomes
+ * (bg-superficie, text-tinta, border-linha, bg-marca...). Um modo ou um tema
+ * sobrescreve as MESMAS variaveis num seletor; nada de dark: espalhado.
+ *
+ * `npm run checar-cores` le este arquivo: os pares de texto x fundo de cada
+ * modo sao calculados a partir daqui. Cor derivada usa color-mix em srgb,
+ * que o checador sabe resolver; nao invente hex novo para derivar.
+ */
+:root {
+  /* Paleta Brasa: tambem a faixa da marca, 41/26/18/15. */
+  --brasa-1: #e35252;
+  --brasa-2: #ec5f4a;
+  --brasa-3: #fb7b52;
+  --brasa-4: #fca042;
+
+  /* Neutros quentes. */
+  --fundo: #fffaf5;
+  --superficie: #ffffff;
+  --superficie-2: #fdf3ec;
+  --linha: #f0e2d8;
+  --tinta: #1c1412;
+  --tinta-suave: #6b5a52;
+  /* So placeholder e desabilitado: 3.9, nunca texto de leitura. */
+  --tinta-fraca: #8c7a70;
+  /* Texto sobre fundo forte (perigo, sucesso). Nao e cor da paleta: a
+     paleta nunca leva texto branco no tema claro. */
+  --tinta-inversa: #ffffff;
+
+  --marca-forte: #b83a3a;
+  --perigo: #9e2f2f;
+  --perigo-fundo: #fdecea;
+  --sucesso: #256b5c;
+}
+
+/*
+ * Aliases e derivados. O seletor casa tambem com [data-modo] de proposito:
+ * variavel CSS herda o valor JA calculado, entao um color-mix declarado so no
+ * :root ficaria preso aos neutros claros dentro do war room. Declarado aqui,
+ * ele e recalculado em cada modo com os valores do modo.
+ */
+:root,
+[data-modo] {
+  --marca: var(--brasa-2);
+  --marca-hover: var(--brasa-1);
+
+  --prioridade-alta: var(--brasa-1);
+  --prioridade-media: var(--brasa-3);
+  --prioridade-baixa: var(--brasa-4);
+
+  /* Bloqueada e fortaleza. O doc pede "cinza quente" sem hex: derivado da
+     tinta-suave. */
+  --pedra: color-mix(in srgb, var(--tinta-suave) 25%, var(--superficie));
+  --pedra-forte: var(--tinta-suave);
+
+  --perigo-linha: color-mix(in srgb, var(--perigo) 30%, var(--perigo-fundo));
+
+  --sucesso-fundo: color-mix(in srgb, var(--sucesso) 10%, var(--superficie));
+  --sucesso-linha: color-mix(in srgb, var(--sucesso) 35%, var(--superficie));
+
+  --aviso: var(--brasa-4);
+  --aviso-fundo: color-mix(in srgb, var(--brasa-4) 15%, var(--superficie));
+
+  --anel: var(--marca-forte);
+}
+
+/* War room (Etapa 4): so os valores que o doc fixa. Os outros herdam do
+   :root ate a Etapa 4 decidir. */
+[data-modo="war-room"] {
+  --fundo: #1a1110;
+  --superficie: #2a1c1a;
+  --linha: #3d2a26;
+  --tinta: #f5e9e2;
+  --tinta-suave: #b8a59b;
+  --sucesso: #4fb3a0;
+}
+
+@theme inline {
+  /* Sem a paleta padrao: cor crua do Tailwind nao gera CSS nenhum. */
+  --color-*: initial;
+
+  --color-brasa-1: var(--brasa-1);
+  --color-brasa-2: var(--brasa-2);
+  --color-brasa-3: var(--brasa-3);
+  --color-brasa-4: var(--brasa-4);
+
+  --color-fundo: var(--fundo);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-linha: var(--linha);
+  --color-tinta: var(--tinta);
+  --color-tinta-suave: var(--tinta-suave);
+  --color-tinta-fraca: var(--tinta-fraca);
+  --color-tinta-inversa: var(--tinta-inversa);
+
+  --color-marca: var(--marca);
+  --color-marca-hover: var(--marca-hover);
+  --color-marca-forte: var(--marca-forte);
+
+  --color-prioridade-alta: var(--prioridade-alta);
+  --color-prioridade-media: var(--prioridade-media);
+  --color-prioridade-baixa: var(--prioridade-baixa);
+
+  --color-pedra: var(--pedra);
+  --color-pedra-forte: var(--pedra-forte);
+
+  --color-perigo: var(--perigo);
+  --color-perigo-fundo: var(--perigo-fundo);
+  --color-perigo-linha: var(--perigo-linha);
+
+  --color-sucesso: var(--sucesso);
+  --color-sucesso-fundo: var(--sucesso-fundo);
+  --color-sucesso-linha: var(--sucesso-linha);
+
+  --color-aviso: var(--aviso);
+  --color-aviso-fundo: var(--aviso-fundo);
+}
+
 body {
-  background: #f9fafb;
-  color: #111827;
+  background: var(--fundo);
+  color: var(--tinta);
+}
+
+/* Foco visivel em todo elemento interativo. Fora de @layer de proposito:
+   ganha de qualquer utilitario (um focus:outline-none antigo nao apaga). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--anel);
+  outline-offset: 2px;
+}
+
+/* Faixa da marca: as quatro bandas nas proporcoes da paleta. */
+.faixa-marca {
+  background: linear-gradient(
+    to right,
+    var(--brasa-1) 0 41%,
+    var(--brasa-2) 41% 67%,
+    var(--brasa-3) 67% 85%,
+    var(--brasa-4) 85% 100%
+  );
 }

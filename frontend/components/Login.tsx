@@ -39,7 +39,7 @@ function BotaoCopiar({ valor }: { valor: string }) {
         setCopiado(true);
         setTimeout(() => setCopiado(false), 1200);
       }}
-      className="rounded border border-gray-300 px-1.5 py-0.5 text-xs text-gray-700 hover:bg-gray-100"
+      className="rounded border border-linha px-1.5 py-0.5 text-xs text-tinta hover:bg-superficie-2"
     >
       {copiado ? "copiado" : "copiar"}
     </button>
@@ -86,40 +86,42 @@ export function Login({ onEntrou }: LoginProps = {}) {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center px-4">
-      <h1 className="text-2xl font-semibold text-gray-900">Falange</h1>
-      <p className="mt-1 text-sm text-gray-500">
+      {/* Faixa da marca, acima do nome. */}
+      <div aria-hidden="true" className="faixa-marca mb-3 h-1 w-full" />
+      <h1 className="text-2xl font-semibold text-tinta">Falange</h1>
+      <p className="mt-1 text-sm text-tinta-suave">
         Entre para ver e mexer no quadro do time.
       </p>
 
       <form onSubmit={submeter} className="mt-6 flex flex-col gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-gray-700">Email</span>
+          <span className="text-sm font-medium text-tinta">Email</span>
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
             autoComplete="username"
-            className="rounded border border-gray-300 px-3 py-2 text-sm text-gray-900
-                       focus:border-gray-900 focus:outline-none"
+            className="rounded border border-linha px-3 py-2 text-sm text-tinta
+                       focus:border-marca-forte focus:outline-none"
           />
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-gray-700">Senha</span>
+          <span className="text-sm font-medium text-tinta">Senha</span>
           <input
             type="password"
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
             required
             autoComplete="current-password"
-            className="rounded border border-gray-300 px-3 py-2 text-sm text-gray-900
-                       focus:border-gray-900 focus:outline-none"
+            className="rounded border border-linha px-3 py-2 text-sm text-tinta
+                       focus:border-marca-forte focus:outline-none"
           />
         </label>
 
         {erro !== null && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-perigo">
             {erro}
           </p>
         )}
@@ -127,19 +129,19 @@ export function Login({ onEntrou }: LoginProps = {}) {
         <button
           type="submit"
           disabled={enviando}
-          className="mt-1 rounded bg-gray-900 px-3 py-2 text-sm font-medium text-white
-                     hover:bg-gray-700 disabled:opacity-50"
+          className="mt-1 rounded bg-marca px-3 py-2 text-sm font-medium text-tinta
+                     hover:bg-marca-hover disabled:opacity-50"
         >
           {enviando ? "Entrando..." : "Entrar"}
         </button>
       </form>
 
       {CONTAS.length > 0 && (
-        <section className="mt-6 rounded border border-gray-200 bg-gray-50 p-3">
-          <h2 className="text-sm font-medium text-gray-900">Contas de acesso</h2>
+        <section className="mt-6 rounded border border-linha bg-superficie-2 p-3">
+          <h2 className="text-sm font-medium text-tinta">Contas de acesso</h2>
           <ul className="mt-2 flex flex-col gap-2">
             {CONTAS.map((conta) => (
-              <li key={conta.email} className="rounded bg-white p-2 text-xs text-gray-800">
+              <li key={conta.email} className="rounded bg-superficie p-2 text-xs text-tinta">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">{conta.papel || "conta"}</span>
                   <button
@@ -148,7 +150,7 @@ export function Login({ onEntrou }: LoginProps = {}) {
                       setEmail(conta.email);
                       setSenha(conta.senha);
                     }}
-                    className="rounded bg-gray-900 px-2 py-0.5 text-xs font-medium text-white hover:bg-gray-700"
+                    className="rounded bg-marca px-2 py-0.5 text-xs font-medium text-tinta hover:bg-marca-hover"
                   >
                     usar
                   </button>
@@ -167,7 +169,7 @@ export function Login({ onEntrou }: LoginProps = {}) {
         </section>
       )}
 
-      <p className="mt-6 text-xs text-gray-500">
+      <p className="mt-6 text-xs text-tinta-suave">
         Nao existe cadastro aberto nem recuperacao de senha: um admin cria a
         conta e entrega a senha. Troque depois em &quot;Minha conta&quot;.
       </p>

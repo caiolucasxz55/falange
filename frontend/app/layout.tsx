@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Falange - tela de teste",
-  description: "Tela minima para validar o fluxo MCP -> backend",
+  title: "Falange",
+  description: "Organizador de tasks do time: board, evolucao e prova de cada entrega",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Faixa da marca (docs/visual.md): brasa-1..4 nas proporcoes 41/26/18/15. -->
+  <clipPath id="c"><rect width="100" height="100" rx="18"/></clipPath>
+  <g clip-path="url(#c)">
+    <rect x="0" width="41" height="100" fill="#e35252"/>
+    <rect x="41" width="26" height="100" fill="#ec5f4a"/>
+    <rect x="67" width="18" height="100" fill="#fb7b52"/>
+    <rect x="85" width="15" height="100" fill="#fca042"/>
+  </g>
+</svg>
