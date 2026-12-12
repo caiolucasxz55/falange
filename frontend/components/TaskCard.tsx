@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Alerta, Cadeado, Check } from "@/components/icones";
 import { useSessao } from "@/components/SessaoProvider";
 import { TaskCardEdicao } from "@/components/TaskCardEdicao";
 import {
@@ -28,18 +29,43 @@ const ROTULO_STATUS: Record<Status, string> = {
   concluida: "Concluida",
 };
 
-// Cor por prioridade: mais quente, mais urgente. Fundo da paleta leva
-// texto tinta, e o rotulo vai escrito sempre (cor nunca anda sozinha).
+// Cor por prioridade: mais quente, mais urgente. Vai na barra lateral do
+// card e no rotulo ao lado do titulo: a cor nunca anda sem a palavra.
+// Um mapa so para a barra e o rotulo: nao podem divergir de cor. O
+// `text-tinta` vai junto do fundo para o checar-cores medir o par.
 const ESTILO_PRIORIDADE: Record<Prioridade, string> = {
   alta: "bg-prioridade-alta text-tinta",
   media: "bg-prioridade-media text-tinta",
   baixa: "bg-prioridade-baixa text-tinta",
 };
 
+const ids = (lista: number[]) => lista.map((outra) => `#${outra}`).join(", ");
+
+/**
+ * "travada por #x". So se afirma o que se sabe: a dependencia carregada e
+ * aberta trava com certeza. A que esta fora da lista (filtro) nao tem status
+ * aqui; mas se nenhuma carregada trava e o backend diz `bloqueada`, alguma
+ * de fora trava -- e se for uma so, e ela.
+ */
+function textoTravada(travadaPor: number[], fora: number[]): string {
+  if (travadaPor.length > 0) {
+    const talvez = fora.length > 0 ? `, e talvez ${ids(fora)} (fora da lista)` : "";
+    return `travada por ${ids(travadaPor)}${talvez}`;
+  }
+  if (fora.length === 1) return `travada por ${ids(fora)} (fora da lista)`;
+  if (fora.length > 1) return `travada por uma destas, fora da lista: ${ids(fora)}`;
+  return "travada"; // lista desatualizada: o proximo polling acerta
+}
+
 interface TaskCardProps {
   task: Task;
   /** Quantas tasks carregadas esta aqui esta travando. */
   travando: number;
+  /**
+   * Status das tasks carregadas no board, para dizer QUAL dependencia ainda
+   * trava esta. Dependencia fora da lista (filtro) nao tem status aqui.
+   */
+  statusDe: ReadonlyMap<number, Status>;
   /** Notas abertas ligadas a esta task. */
   notas: Nota[];
   onAtualizada: (task: Task) => void;
@@ -50,6 +76,7 @@ interface TaskCardProps {
 export function TaskCard({
   task,
   travando,
+  statusDe,
   notas,
   onAtualizada,
   onApagada,
@@ -77,6 +104,19 @@ export function TaskCard({
 
   const bloqueada = task.bloqueada;
   const posicao = STATUS.indexOf(task.status);
+
+  // Quem trava: dependencia carregada e ainda nao concluida. A que esta fora
+  // da lista (filtro de bloco ou responsavel) pode travar ou nao -- o
+  // `bloqueada` do backend sabe, o board nao. Ela aparece como "talvez",
+  // nunca como certeza.
+  const travadaPor = task.depende_de.filter((outra) => {
+    const status = statusDe.get(outra);
+    return status !== undefined && status !== "concluida";
+  });
+  const foraDaLista = task.depende_de.filter((outra) => !statusDe.has(outra));
+
+  const provados = task.criterios.filter((c) => c.evidencia_id !== null).length;
+  const provada = task.criterios.length > 0 && provados === task.criterios.length;
 
   /** Roda uma acao da API mantendo o erro dentro deste card. */
   async function executar(acao: () => Promise<void>) {
@@ -129,8 +169,13 @@ export function TaskCard({
 
   return (
     <article
-      className={`rounded border bg-superficie p-3 ${bloqueada ? "border-pedra-forte" : "border-linha"}`}
+      className={`relative overflow-hidden rounded border bg-superficie py-3 pr-3 pl-4 ${bloqueada ? "border-pedra-forte" : "border-linha"}`}
     >
+      {/* Barra da prioridade: decorativa, o rotulo escrito vai no titulo. */}
+      <span
+        aria-hidden
+        className={`absolute inset-y-0 left-0 w-1.5 ${ESTILO_PRIORIDADE[task.prioridade]}`}
+      />
       {editando ? (
         <TaskCardEdicao
           task={task}
@@ -140,10 +185,25 @@ export function TaskCard({
         />
       ) : (
         <>
-          <h3 className="text-sm font-medium text-tinta">
-            <span className="mr-1 text-tinta-suave">#{task.id}</span>
-            {task.titulo}
-          </h3>
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-sm font-medium text-tinta">
+              <span className="mr-1 text-tinta-suave">#{task.id}</span>
+              {task.titulo}
+            </h3>
+            <span
+              className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium ${ESTILO_PRIORIDADE[task.prioridade]}`}
+            >
+              <span className="sr-only">prioridade </span>
+              {task.prioridade}
+            </span>
+          </div>
+
+          {bloqueada && (
+            <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded bg-pedra pedra-listrada px-2 py-1 text-xs font-medium text-tinta">
+              <Cadeado tamanho={14} className="shrink-0" />
+              <span>{textoTravada(travadaPor, foraDaLista)}</span>
+            </p>
+          )}
 
           {task.descricao && (
             <p className="mt-2 line-clamp-3 whitespace-pre-line text-xs text-tinta-suave">
@@ -152,9 +212,16 @@ export function TaskCard({
           )}
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-            {bloqueada && (
-              <span className="rounded bg-pedra px-2 py-0.5 font-medium text-tinta">
-                Bloqueada
+            {provada && (
+              // Selo: todo criterio tem prova ligada. E o unico lugar frio
+              // do card, de proposito (docs/visual.md: sucesso so aparece
+              // quando algo deu certo).
+              <span
+                className="flex items-center gap-1 rounded bg-sucesso px-2 py-0.5 font-medium text-tinta-inversa"
+                title="Todo criterio tem evidencia ligada"
+              >
+                <Check tamanho={12} />
+                provada
               </span>
             )}
             {task.concluida_sem_evidencia && (
@@ -162,10 +229,11 @@ export function TaskCard({
               // PODE fazer. A marca informa quem le depois, nao acusa quem
               // fechou.
               <span
-                className="rounded bg-aviso px-2 py-0.5 font-medium text-tinta"
-                title="Nenhum criterio foi ligado a uma evidencia"
+                className="flex items-center gap-1 rounded bg-aviso px-2 py-0.5 font-medium text-tinta"
+                title="Concluida com criterio sem evidencia ligada (ou sem criterio)"
               >
-                sem evidencia
+                <Alerta tamanho={12} />
+                concluida sem evidencia
               </span>
             )}
             {task.criterios_alterados_apos_inicio.length > 0 && (
@@ -183,20 +251,26 @@ export function TaskCard({
                 criterio alterado depois do inicio
               </span>
             )}
-            <span
-              className={`rounded px-2 py-0.5 font-medium ${ESTILO_PRIORIDADE[task.prioridade]}`}
-            >
-              {task.prioridade}
-            </span>
-            <span className="rounded bg-superficie-2 px-2 py-0.5 text-tinta">
-              {task.estimativa}
-            </span>
             <span className="rounded bg-superficie-2 px-2 py-0.5 text-tinta">
               {task.bloco}
             </span>
+            <span className="rounded bg-superficie-2 px-2 py-0.5 text-tinta">
+              <span className="sr-only">estimativa </span>
+              {task.estimativa}
+            </span>
             {task.responsavel && (
               <span className="rounded bg-superficie-2 px-2 py-0.5 text-tinta">
+                <span className="sr-only">responsavel </span>
                 {task.responsavel}
+              </span>
+            )}
+            {task.criterios.length > 0 && (
+              <span
+                className="rounded bg-superficie-2 px-2 py-0.5 text-tinta"
+                title="criterios com evidencia ligada"
+              >
+                <span className="text-tinta-suave">criterios </span>
+                {provados}/{task.criterios.length}
               </span>
             )}
             {travando > 0 && (
@@ -236,13 +310,13 @@ export function TaskCard({
                     */}
                     <span
                       aria-hidden
-                      className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border text-[9px] leading-none ${
+                      className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
                         cumprido
                           ? "border-sucesso bg-sucesso text-tinta-inversa"
                           : "border-linha-campo"
                       }`}
                     >
-                      {cumprido ? "✓" : ""}
+                      {cumprido && <Check tamanho={10} strokeWidth={3} />}
                     </span>
                     <span
                       className={cumprido ? "text-tinta-suave line-through" : ""}

@@ -148,3 +148,18 @@ body {
     var(--brasa-4) 85% 100%
   );
 }
+
+/*
+ * Textura da pedra (bloqueada; a fortaleza do war room usa a mesma). Uma
+ * listra e a propria `pedra`, a outra puxa para a `superficie`: as duas
+ * ficam do lado oposto da `tinta`, entao o texto por cima tem pelo menos o
+ * contraste que o checar-cores mede contra `bg-pedra`. Use junto com
+ * `bg-pedra` (que vale onde a imagem nao pinta).
+ */
+.pedra-listrada {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--pedra) 0 6px,
+    color-mix(in srgb, var(--pedra) 55%, var(--superficie)) 6px 12px
+  );
+}

@@ -112,11 +112,29 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
   // grafo do projeto inteiro: contar aqui so veria o que foi carregado, e o
   // filtro de bloco ou responsavel esconderia dependentes.
   const travando = new Map<number, number>();
+  // E o status de cada uma, para o card dizer qual dependencia ainda trava.
+  const statusDe = new Map<number, Task["status"]>();
   for (const task of tasks) {
     if (task.travando.length > 0) travando.set(task.id, task.travando.length);
+    statusDe.set(task.id, task.status);
+  }
+
+  // Mexeu no grafo? A API devolve so a task tocada, mas `bloqueada` e
+  // `travando` das OUTRAS tambem mudam (concluir libera quem esperava, apagar
+  // solta, nova dependencia trava). Sem buscar de novo, o card vizinho diria
+  // "travada por #x" com dado velho.
+  function mexeNoGrafo(antes: Task | undefined, depois: Task | null): boolean {
+    if (!antes) return false;
+    const ligada = antes.travando.length > 0 || antes.depende_de.length > 0;
+    if (depois === null) return ligada;
+    return (
+      (antes.travando.length > 0 && antes.status !== depois.status) ||
+      antes.depende_de.join() !== depois.depende_de.join()
+    );
   }
 
   function substituir(atualizada: Task) {
+    const antes = tasks.find((t) => t.id === atualizada.id);
     setResultado((atual) =>
       atual?.tipo === "ok"
         ? {
@@ -125,14 +143,17 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
           }
         : atual,
     );
+    if (mexeNoGrafo(antes, atualizada)) onRecarregar();
   }
 
   function remover(taskId: number) {
+    const antes = tasks.find((t) => t.id === taskId);
     setResultado((atual) =>
       atual?.tipo === "ok"
         ? { ...atual, tasks: atual.tasks.filter((t) => t.id !== taskId) }
         : atual,
     );
+    if (mexeNoGrafo(antes, null)) onRecarregar();
   }
 
   return (
@@ -190,6 +211,7 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
                     key={task.id}
                     task={task}
                     travando={travando.get(task.id) ?? 0}
+                    statusDe={statusDe}
                     notas={notasPorTask.get(task.id) ?? []}
                     onAtualizada={substituir}
                     onApagada={remover}
