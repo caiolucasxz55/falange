@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { mensagemDoErro, verEvolucao } from "@/lib/api";
 import type { Evolucao, PrevisaoMarco, VereditoMarco } from "@/types/task";
+import { ErroDeCarga } from "@/components/Estados";
 
 const ESTILO_VEREDITO: Record<VereditoMarco, string> = {
   no_prazo: "bg-sucesso-fundo text-sucesso",
@@ -122,6 +123,7 @@ function Marco({ marco }: { marco: PrevisaoMarco }) {
 export function PainelEvolucao() {
   const [dados, setDados] = useState<Evolucao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     let ativo = true;
@@ -131,15 +133,18 @@ export function PainelEvolucao() {
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [tentativa]);
+
+  function tentarDeNovo() {
+    setErro(null);
+    setTentativa((t) => t + 1);
+  }
 
   if (erro) {
     return (
       <section className="mt-4 rounded border border-linha bg-superficie p-4">
         <h2 className="text-lg font-semibold text-tinta">Evolucao</h2>
-        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
-          Nao foi possivel carregar: {erro}
-        </p>
+        <ErroDeCarga mensagem={`Nao foi possivel carregar: ${erro}`} onTentar={tentarDeNovo} />
       </section>
     );
   }

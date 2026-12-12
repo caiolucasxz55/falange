@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { ErroDeCarga, Vazio } from "@/components/Estados";
+import { useSessao } from "@/components/SessaoProvider";
 import { TaskCard } from "@/components/TaskCard";
 import { listarNotas, listarTasks, mensagemDoErro } from "@/lib/api";
 import { type FiltrosTask, type Nota, STATUS, type Status, type Task } from "@/types/task";
@@ -13,6 +15,42 @@ const ROTULO_COLUNA: Record<Status, string> = {
 };
 
 const INTERVALO_POLLING = 15_000;
+
+/**
+ * Coluna vazia diz o que falta e por onde se chega la. Quem nao escreve
+ * (leitor) ve so o que falta: apontar um botao que ele nao tem nao ajuda.
+ */
+function vazio(status: Status, comFiltro: boolean, cria: boolean, move: boolean): string {
+  if (comFiltro) return "Nenhuma task com esses filtros. Limpe os filtros para ver a coluna inteira.";
+  if (status === "aberta") {
+    return cria ? "Fila vazia. Crie a proxima em Nova task." : "Fila vazia: nada esperando para comecar.";
+  }
+  if (status === "em_andamento") {
+    return move
+      ? "Ninguem esta em nada. Mova uma task aberta para ca quando comecar."
+      : "Ninguem esta trabalhando em nada agora.";
+  }
+  return "Nada concluido ainda. Concluir pede prova em cada criterio.";
+}
+
+/** Tres cartoes cinza no lugar dos de verdade, enquanto a busca nao volta. */
+function Esqueleto() {
+  return (
+    <div aria-hidden="true" className="space-y-2">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="rounded border border-linha bg-superficie p-3 motion-safe:animate-pulse">
+          <div className="h-3 w-3/4 rounded bg-linha" />
+          <div className="mt-2 h-2 w-full rounded bg-superficie-2" />
+          <div className="mt-1 h-2 w-2/3 rounded bg-superficie-2" />
+          <div className="mt-3 flex gap-1.5">
+            <div className="h-4 w-10 rounded bg-linha" />
+            <div className="h-4 w-14 rounded bg-linha" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 // O resultado guarda a chave dos filtros que o produziu. "Carregando" e
 // derivado disso, em vez de um setState sincrono no efeito (que a regra
@@ -31,6 +69,7 @@ interface BoardProps {
 
 /** Board de 3 colunas por status. Busca no backend e executa as acoes. */
 export function Board({ filtros, versao, onRecarregar }: BoardProps) {
+  const { pode } = useSessao();
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const chave = JSON.stringify(filtros);
 
@@ -58,6 +97,17 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
   }, [onRecarregar]);
 
   const carregando = resultado === null || resultado.chave !== chave;
+  // Mesma regra do listarTasks: valor so de espacos nao vira filtro.
+  const comFiltro = Object.values(filtros).some((v) => typeof v === "string" && v.trim() !== "");
+  const cria = pode("criar_task");
+  const move = pode("mudar_status_task");
+
+  // Limpa o erro antes de buscar de novo: o esqueleto aparece e a pessoa ve
+  // que o clique fez algo, mesmo que a busca falhe outra vez.
+  function tentarDeNovo() {
+    setResultado(null);
+    onRecarregar();
+  }
   const tasks = resultado?.tipo === "ok" ? resultado.tasks : [];
 
   // Notas abertas por task, para o card mostrar o que esta pendente nela.
@@ -100,7 +150,7 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-tinta">
           Tasks
-          {resultado?.tipo === "ok" && (
+          {resultado?.tipo === "ok" && !carregando && (
             <span className="ml-2 text-sm font-normal text-tinta-suave">
               ({resultado.tasks.length})
             </span>
@@ -115,21 +165,34 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
         </button>
       </div>
 
-      {resultado?.tipo === "erro" && (
-        <p className="mb-3 rounded border border-perigo-linha bg-perigo-fundo p-3 text-sm text-perigo">
-          Nao foi possivel carregar as tasks: {resultado.mensagem}
-        </p>
+      {resultado?.tipo === "erro" && !carregando && (
+        <ErroDeCarga
+          className="mb-3"
+          mensagem={`Nao foi possivel carregar as tasks: ${resultado.mensagem}`}
+          onTentar={tentarDeNovo}
+        />
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
+      {/* No celular as colunas ficam lado a lado e rolam na horizontal: uma
+          embaixo da outra, a coluna Concluida ficava a metros de rolagem. */}
+      <div
+        aria-busy={carregando}
+        className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0"
+      >
         {STATUS.map((status) => {
           // O backend ja devolve por prioridade; filtrar preserva a ordem.
           const daColuna = tasks.filter((t) => t.status === status);
           return (
-            <div key={status} className="rounded bg-superficie-2 p-2">
+            <div
+              key={status}
+              className="w-[17rem] shrink-0 snap-start rounded bg-superficie-2 p-2 md:w-auto"
+            >
               <h3 className="mb-2 px-1 text-sm font-medium text-tinta">
                 {ROTULO_COLUNA[status]}
-                <span className="ml-1 text-tinta-suave">({daColuna.length})</span>
+                {/* Contagem so com dado: no erro, "(0)" diria "vazio". */}
+                {!carregando && resultado?.tipo === "ok" && (
+                  <span className="ml-1 text-tinta-suave">({daColuna.length})</span>
+                )}
               </h3>
               <div className="space-y-2">
                 {daColuna.map((task) => (
@@ -142,10 +205,11 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
                     onApagada={remover}
                   />
                 ))}
-                {daColuna.length === 0 && (
-                  <p className="px-1 py-4 text-center text-xs text-tinta-suave">
-                    {carregando ? "Carregando..." : "Nenhuma task"}
-                  </p>
+                {carregando && daColuna.length === 0 && <Esqueleto />}
+                {!carregando && daColuna.length === 0 && resultado?.tipo === "ok" && (
+                  <Vazio className="px-1 py-4 text-center">
+                    {vazio(status, comFiltro, cria, move)}
+                  </Vazio>
                 )}
               </div>
             </div>

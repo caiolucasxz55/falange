@@ -11,6 +11,7 @@ import {
   mensagemDoErro,
 } from "@/lib/api";
 import type { Marco } from "@/types/task";
+import { ErroDeCarga, Vazio } from "@/components/Estados";
 
 /** "02/11/26" a partir de "2026-11-02", sem passar por fuso.
  *
@@ -141,13 +142,21 @@ export function PainelMarcos() {
         </p>
       )}
       {erroCarga && (
-        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
-          Nao foi possivel carregar: {erroCarga}
-        </p>
+        <ErroDeCarga
+          mensagem={`Nao foi possivel carregar: ${erroCarga}`}
+          onTentar={() => {
+            setErroCarga(null);
+            setVersao((v) => v + 1);
+          }}
+        />
       )}
 
       {marcos?.length === 0 && (
-        <p className="mt-3 text-xs text-tinta-suave">Nenhum marco ainda.</p>
+        <Vazio className="mt-3">
+          {podeGerir
+            ? "Nenhum marco ainda. Crie um acima, com data, para a previsao de prazo aparecer em Evolucao."
+            : "Nenhum marco ainda. Admin ou lead cria marcos; a previsao de prazo aparece em Evolucao."}
+        </Vazio>
       )}
 
       {marcos && marcos.length > 0 && (

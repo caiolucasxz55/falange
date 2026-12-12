@@ -6,6 +6,7 @@ import { NotaItem } from "@/components/NotaItem";
 import { listarNotas, mensagemDoErro, registrarNota } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
 import type { Nota } from "@/types/task";
+import { ErroDeCarga, Vazio } from "@/components/Estados";
 
 // Mesmo padrao do Board: o resultado guarda a chave que o produziu, para
 // "carregando" ser derivado em vez de setState sincrono no efeito.
@@ -184,9 +185,13 @@ export function PainelNotas({ onMudou }: PainelNotasProps) {
         </p>
       )}
       {resultado?.tipo === "erro" && (
-        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
-          Nao foi possivel carregar as notas: {resultado.mensagem}
-        </p>
+        <ErroDeCarga
+          mensagem={`Nao foi possivel carregar as notas: ${resultado.mensagem}`}
+          onTentar={() => {
+            setResultado(null);
+            setVersao((v) => v + 1);
+          }}
+        />
       )}
 
       <ul className="mt-3 space-y-2">
@@ -201,9 +206,13 @@ export function PainelNotas({ onMudou }: PainelNotasProps) {
       </ul>
 
       {resultado?.tipo === "ok" && notas.length === 0 && (
-        <p className="mt-3 text-center text-xs text-tinta-suave">
-          {mostrarResolvidas ? "Nenhuma nota resolvida." : "Nenhuma nota aberta."}
-        </p>
+        <Vazio className="mt-3 text-center">
+          {mostrarResolvidas
+            ? "Nenhuma nota resolvida ainda. Uma nota resolvida sai das abertas e fica aqui, sem ser apagada."
+            : podeCriar
+              ? "Nenhuma nota aberta. Registre acima o problema, a decisao ou a duvida que precisa de mais gente."
+              : "Nenhuma nota aberta: nada esperando discussao do time."}
+        </Vazio>
       )}
     </section>
   );

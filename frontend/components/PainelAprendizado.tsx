@@ -10,6 +10,7 @@ import {
 } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
 import type { ClasseCalibrada, Perfil, Preferencia } from "@/types/task";
+import { ErroDeCarga, Vazio } from "@/components/Estados";
 
 const ESTILO_VEREDITO: Record<ClasseCalibrada["veredito"], string> = {
   coerente: "bg-superficie-2 text-tinta",
@@ -84,9 +85,13 @@ export function PainelAprendizado() {
         </p>
       )}
       {resultado?.tipo === "erro" && (
-        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
-          Nao foi possivel carregar: {resultado.mensagem}
-        </p>
+        <ErroDeCarga
+          mensagem={`Nao foi possivel carregar: ${resultado.mensagem}`}
+          onTentar={() => {
+            setResultado(null);
+            setVersao((v) => v + 1);
+          }}
+        />
       )}
 
       <h3 className="mt-3 text-xs font-medium text-tinta">Estimativas</h3>
@@ -118,7 +123,10 @@ export function PainelAprendizado() {
           ))}
         </ul>
       ) : (
-        <p className="mt-1 text-xs text-tinta-suave">Ninguem corrigiu a IA ainda.</p>
+        <Vazio className="mt-1">
+          Ninguem corrigiu a IA ainda. Quando alguem mudar a estimativa, a
+          prioridade ou o bloco de uma task que ela criou, aparece aqui.
+        </Vazio>
       )}
 
       {inferidas.length > 0 && (
@@ -163,7 +171,10 @@ export function PainelAprendizado() {
 
       <h3 className="mt-3 text-xs font-medium text-tinta">Preferencias ativas</h3>
       {ativas.length === 0 ? (
-        <p className="mt-1 text-xs text-tinta-suave">Nenhuma ainda.</p>
+        <Vazio className="mt-1">
+          Nenhuma ainda. Uma preferencia nasce de um padrao do time confirmado
+          aqui em cima, e so vale depois que admin ou lead a ativa.
+        </Vazio>
       ) : (
         <ul className="mt-1 space-y-1">
           {ativas.map((preferencia) => (

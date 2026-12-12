@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { definirAutonomia, mensagemDoErro, verAutonomia } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
 import type { Autonomia, NivelAutonomia } from "@/types/task";
+import { ErroDeCarga } from "@/components/Estados";
 
 const ROTULO_NIVEL: Record<NivelAutonomia, string> = {
   perguntar: "pergunta sempre",
@@ -90,9 +91,13 @@ export function PainelAutonomia() {
         </p>
       )}
       {resultado?.tipo === "erro" && (
-        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
-          Nao foi possivel carregar: {resultado.mensagem}
-        </p>
+        <ErroDeCarga
+          mensagem={`Nao foi possivel carregar: ${resultado.mensagem}`}
+          onTentar={() => {
+            setResultado(null);
+            setVersao((v) => v + 1);
+          }}
+        />
       )}
 
       {dados && (

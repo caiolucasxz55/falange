@@ -10,6 +10,7 @@ import {
   revogarTokenMCP,
 } from "@/lib/api";
 import type { TokenMCP, TokenMCPCriado } from "@/types/task";
+import { ErroDeCarga, Vazio } from "@/components/Estados";
 
 /**
  * Porta e caminho do servidor MCP remoto nesta maquina.
@@ -287,15 +288,20 @@ export function PainelConectarIA() {
           )}
 
           {erroCarga && (
-            <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
-              Nao foi possivel carregar os seus tokens: {erroCarga}
-            </p>
+            <ErroDeCarga
+              mensagem={`Nao foi possivel carregar os seus tokens: ${erroCarga}`}
+              onTentar={() => {
+                setErroCarga(null);
+                setVersao((v) => v + 1);
+              }}
+            />
           )}
 
           {tokens?.length === 0 && (
-            <p className="mt-3 text-xs text-tinta-suave">
-              Voce ainda nao tem token nenhum.
-            </p>
+            <Vazio className="mt-3">
+              Voce ainda nao tem token nenhum. Gere um acima e cole a
+              configuracao no seu cliente para o Claude trabalhar como voce.
+            </Vazio>
           )}
 
           {tokens && tokens.length > 0 && (

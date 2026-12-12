@@ -28,12 +28,14 @@ export default function PaginaBoard() {
   const escreve = pode("criar_task");
 
   return (
+    // min-w-0: item de grade cresce ate a largura do conteudo, e as colunas
+    // do board (que rolam de lado no celular) empurrariam a pagina inteira.
     <div className="grid gap-6 md:grid-cols-[20rem_1fr]">
-      <aside>
+      <aside className="min-w-0">
         {escreve && <TaskForm onCriada={recarregar} />}
         <PainelNotas onMudou={recarregar} />
       </aside>
-      <div>
+      <div className="min-w-0">
         <PainelRecomendadas versao={versao} />
         <p className="mb-2 text-xs text-tinta-suave">
           A lista atualiza sozinha a cada 15s enquanto a aba estiver visivel.

@@ -9,6 +9,7 @@ import {
   verPriorizacao,
 } from "@/lib/api";
 import type { Alerta, Configuracao, Priorizacao } from "@/types/task";
+import { ErroDeCarga } from "@/components/Estados";
 
 // Cor por tipo de alerta: inversao e o que mais pede acao.
 const ESTILO_ALERTA: Record<Alerta["tipo"], string> = {
@@ -35,6 +36,9 @@ interface PainelRecomendadasProps {
  * So leitura e sem IA: a mesma regra que a IA consulta, na tela. */
 export function PainelRecomendadas({ versao }: PainelRecomendadasProps) {
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  // "tentar de novo" depois de erro: o `versao` vem do board e nao muda so
+  // porque esta busca falhou.
+  const [tentativa, setTentativa] = useState(0);
   const [config, setConfig] = useState<Configuracao | null>(null);
   const [erroConfig, setErroConfig] = useState<string | null>(null);
 
@@ -50,7 +54,7 @@ export function PainelRecomendadas({ versao }: PainelRecomendadasProps) {
     return () => {
       ativo = false;
     };
-  }, [versao]);
+  }, [versao, tentativa]);
 
   useEffect(() => {
     let ativo = true;
@@ -106,9 +110,13 @@ export function PainelRecomendadas({ versao }: PainelRecomendadasProps) {
       )}
 
       {resultado?.tipo === "erro" && (
-        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
-          Nao foi possivel carregar as recomendacoes: {resultado.mensagem}
-        </p>
+        <ErroDeCarga
+          mensagem={`Nao foi possivel carregar as recomendacoes: ${resultado.mensagem}`}
+          onTentar={() => {
+            setResultado(null);
+            setTentativa((t) => t + 1);
+          }}
+        />
       )}
 
       {dados?.avisos.map((aviso) => (
