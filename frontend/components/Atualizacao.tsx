@@ -10,6 +10,9 @@ import {
   type ReactNode,
 } from "react";
 
+import { listarNotas } from "@/lib/api";
+import type { Nota } from "@/types/task";
+
 /**
  * "Algo mudou, busque de novo", compartilhado entre o cabecalho e a pagina.
  *
@@ -19,12 +22,20 @@ import {
  *
  * O polling mora aqui, e nao no board: assim o contador de notas do
  * cabecalho acompanha o time em qualquer rota.
+ *
+ * As notas abertas tambem: o contador do cabecalho e os cards do board usam
+ * a mesma lista, buscada uma vez por `versao` (antes eram duas buscas iguais
+ * a cada atualizacao do board).
  */
 const INTERVALO_POLLING = 15_000;
 
 interface Estado {
   versao: number;
   recarregar: () => void;
+  /** Notas abertas do projeto; null antes da primeira resposta ou se falhou. */
+  notasAbertas: Nota[] | null;
+  /** A ultima busca de notas falhou: quem mostra avisa, em vez de mostrar zero. */
+  falhaNotas: boolean;
 }
 
 const Contexto = createContext<Estado | null>(null);
@@ -41,7 +52,31 @@ export function AtualizacaoProvider({ children }: { children: ReactNode }) {
     }, INTERVALO_POLLING);
     return () => clearInterval(id);
   }, [recarregar]);
-  const valor = useMemo(() => ({ versao, recarregar }), [versao, recarregar]);
+  const [notasAbertas, setNotasAbertas] = useState<Nota[] | null>(null);
+  const [falhaNotas, setFalhaNotas] = useState(false);
+  useEffect(() => {
+    let ativo = true;
+    listarNotas(false)
+      .then((notas) => {
+        if (!ativo) return;
+        setNotasAbertas(notas);
+        setFalhaNotas(false);
+      })
+      // Sem notas o board segue, com aviso: o card perde o contador dele.
+      .catch(() => {
+        if (!ativo) return;
+        setNotasAbertas(null);
+        setFalhaNotas(true);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [versao]);
+
+  const valor = useMemo(
+    () => ({ versao, recarregar, notasAbertas, falhaNotas }),
+    [versao, recarregar, notasAbertas, falhaNotas],
+  );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 

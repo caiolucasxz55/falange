@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { mensagemDoErro, verEvolucao } from "@/lib/api";
 import type { Evolucao, PrevisaoMarco, VereditoMarco } from "@/types/task";
-import { ErroDeCarga } from "@/components/Estados";
+import { Carregando, ErroDeCarga } from "@/components/Estados";
 
 const ESTILO_VEREDITO: Record<VereditoMarco, string> = {
   no_prazo: "bg-sucesso-fundo text-sucesso",
@@ -155,7 +155,7 @@ export function PainelEvolucao() {
     return (
       <section className="mt-4 rounded border border-linha bg-superficie p-4">
         <h2 className="text-lg font-semibold text-tinta">Evolucao</h2>
-        <p className="mt-2 text-xs text-tinta-suave">Carregando...</p>
+        <Carregando />
       </section>
     );
   }

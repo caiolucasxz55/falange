@@ -11,7 +11,7 @@ import {
 } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
 import type { Papel, Usuario } from "@/types/task";
-import { ErroDeCarga } from "@/components/Estados";
+import { Carregando, ErroDeCarga } from "@/components/Estados";
 
 /** Papeis que um admin pode atribuir. `ia` fica fora: e conta de servico. */
 const PAPEIS: Papel[] = ["admin", "lead", "dev", "leitor"];
@@ -80,6 +80,8 @@ export function PainelUsuarios() {
 
       {aberto && (
         <>
+          {resultado === null && <Carregando />}
+
           {resultado?.tipo === "erro" && (
             <ErroDeCarga
               mensagem={`Nao foi possivel carregar o time: ${resultado.mensagem}`}

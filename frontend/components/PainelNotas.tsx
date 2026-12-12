@@ -6,7 +6,7 @@ import { NotaItem } from "@/components/NotaItem";
 import { listarNotas, mensagemDoErro, registrarNota } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
 import type { Nota } from "@/types/task";
-import { ErroDeCarga, Vazio } from "@/components/Estados";
+import { Carregando, ErroDeCarga, Vazio } from "@/components/Estados";
 
 // Mesmo padrao do Board: o resultado guarda a chave que o produziu, para
 // "carregando" ser derivado em vez de setState sincrono no efeito.
@@ -189,6 +189,8 @@ export function PainelNotas({ onMudou, recarga = 0 }: PainelNotasProps) {
           {erro}
         </p>
       )}
+      {resultado === null && <Carregando />}
+
       {resultado?.tipo === "erro" && (
         <ErroDeCarga
           mensagem={`Nao foi possivel carregar as notas: ${resultado.mensagem}`}

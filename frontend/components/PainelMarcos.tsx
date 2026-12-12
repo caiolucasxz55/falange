@@ -11,7 +11,7 @@ import {
   mensagemDoErro,
 } from "@/lib/api";
 import type { Marco } from "@/types/task";
-import { ErroDeCarga, Vazio } from "@/components/Estados";
+import { Carregando, ErroDeCarga, Vazio } from "@/components/Estados";
 
 /** "02/11/26" a partir de "2026-11-02", sem passar por fuso.
  *
@@ -141,6 +141,8 @@ export function PainelMarcos() {
           {erro}
         </p>
       )}
+      {marcos === null && !erroCarga && <Carregando />}
+
       {erroCarga && (
         <ErroDeCarga
           mensagem={`Nao foi possivel carregar: ${erroCarga}`}

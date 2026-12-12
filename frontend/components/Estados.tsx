@@ -38,3 +38,15 @@ export function ErroDeCarga({
 export function Vazio({ children, className = "mt-2" }: { children: ReactNode; className?: string }) {
   return <p className={`text-xs text-tinta-suave ${className}`}>{children}</p>;
 }
+
+/**
+ * Primeira busca (ou "tentar de novo") ainda sem resposta. So aparece sem
+ * dado nenhum: a recarga do polling mantem o que ja estava na tela.
+ */
+export function Carregando({ className = "mt-2" }: { className?: string }) {
+  return (
+    <p role="status" className={`text-xs text-tinta-suave ${className}`}>
+      Carregando...
+    </p>
+  );
+}

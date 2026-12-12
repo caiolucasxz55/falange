@@ -10,7 +10,7 @@ import {
 } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
 import type { ClasseCalibrada, Perfil, Preferencia } from "@/types/task";
-import { ErroDeCarga, Vazio } from "@/components/Estados";
+import { Carregando, ErroDeCarga, Vazio } from "@/components/Estados";
 
 const ESTILO_VEREDITO: Record<ClasseCalibrada["veredito"], string> = {
   coerente: "bg-superficie-2 text-tinta",
@@ -84,6 +84,8 @@ export function PainelAprendizado() {
           {erro}
         </p>
       )}
+      {resultado === null && <Carregando />}
+
       {resultado?.tipo === "erro" && (
         <ErroDeCarga
           mensagem={`Nao foi possivel carregar: ${resultado.mensagem}`}

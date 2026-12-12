@@ -253,7 +253,10 @@ async function encaminhar(
     guardarSessao(cofre, requisicao, sessao);
     // Os tokens ficam nos cookies e NAO voltam para o navegador; a tela so
     // precisa saber quem entrou.
-    const { access: _descartado, refresh: _tambem, ...publico } = sessao;
+    // Copia e tira as duas chaves: o resto que o backend mandar segue igual.
+    const publico: Record<string, unknown> = { ...sessao };
+    delete publico.access;
+    delete publico.refresh;
     texto = JSON.stringify(publico);
   }
 

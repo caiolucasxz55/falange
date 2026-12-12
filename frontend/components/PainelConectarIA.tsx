@@ -10,7 +10,7 @@ import {
   revogarTokenMCP,
 } from "@/lib/api";
 import type { TokenMCP, TokenMCPCriado } from "@/types/task";
-import { ErroDeCarga, Vazio } from "@/components/Estados";
+import { Carregando, ErroDeCarga, Vazio } from "@/components/Estados";
 
 /**
  * Porta e caminho do servidor MCP remoto nesta maquina.
@@ -286,6 +286,8 @@ export function PainelConectarIA() {
               </div>
             </div>
           )}
+
+          {tokens === null && !erroCarga && <Carregando />}
 
           {erroCarga && (
             <ErroDeCarga

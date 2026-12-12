@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { useAtualizacao } from "@/components/Atualizacao";
 import { Gaveta } from "@/components/Gaveta";
 import { PainelNotas } from "@/components/PainelNotas";
 import { useSessao } from "@/components/SessaoProvider";
 import { TaskForm } from "@/components/TaskForm";
-import { listarNotas } from "@/lib/api";
 
 type Aberta = "notas" | "nova-task" | null;
 
@@ -17,9 +16,11 @@ type Aberta = "notas" | "nova-task" | null;
  */
 export function AcoesRapidas() {
   const { pode } = useSessao();
-  const { versao, recarregar } = useAtualizacao();
+  const { recarregar, notasAbertas } = useAtualizacao();
   const [aberta, setAberta] = useState<Aberta>(null);
-  const [abertas, setAbertas] = useState<number | null>(null);
+  // Contador de notas abertas: a lista e do provider, que acompanha o polling
+  // (em toda rota) e toda mudanca feita na gaveta.
+  const abertas = notasAbertas?.length ?? null;
   // Formulario novo a cada task criada: sem isto, a gaveta reabria com o
   // aviso "criada" da anterior. Fechar sem criar guarda o rascunho.
   const [formulario, setFormulario] = useState(0);
@@ -30,18 +31,6 @@ export function AcoesRapidas() {
   const [aberturasNotas, setAberturasNotas] = useState(0);
   const botaoNotas = useRef<HTMLButtonElement>(null);
   const botaoNovaTask = useRef<HTMLButtonElement>(null);
-
-  // Contador de notas abertas: acompanha o polling (em toda rota) e toda
-  // mudanca feita na gaveta; os dois passam por `versao`.
-  useEffect(() => {
-    let ativo = true;
-    listarNotas(false)
-      .then((notas) => ativo && setAbertas(notas.length))
-      .catch(() => ativo && setAbertas(null)); // sem numero, mas o botao segue
-    return () => {
-      ativo = false;
-    };
-  }, [versao]);
 
   const cria = pode("criar_task");
 

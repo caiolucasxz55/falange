@@ -9,7 +9,8 @@ import {
   verPriorizacao,
 } from "@/lib/api";
 import type { Alerta, Configuracao, Priorizacao } from "@/types/task";
-import { ErroDeCarga } from "@/components/Estados";
+import { Carregando, ErroDeCarga } from "@/components/Estados";
+import { useSessao } from "@/components/SessaoProvider";
 
 // Cor por tipo de alerta: inversao e o que mais pede acao.
 const ESTILO_ALERTA: Record<Alerta["tipo"], string> = {
@@ -70,6 +71,11 @@ export function PainelRecomendadas({ versao }: PainelRecomendadasProps) {
     };
   }, []);
 
+  // So o admin muda (dominio/papeis.py). Os outros veem o estado escrito, sem
+  // um checkbox que daria 403 ao clicar.
+  const { pode } = useSessao();
+  const podeConfigurar = pode("definir_configuracao");
+
   function alternarPerguntas(ativas: boolean) {
     setErroConfig(null);
     // Otimista: o checkbox e controlado, entao sem isto ele so se mexeria
@@ -90,7 +96,14 @@ export function PainelRecomendadas({ versao }: PainelRecomendadasProps) {
     <section className="mb-4 rounded border border-linha bg-superficie p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-tinta">Proximas recomendadas</h2>
-        {config && (
+        {config && !podeConfigurar && (
+          <p className="text-xs text-tinta-suave">
+            {config.perguntas_ativas
+              ? "a IA pergunta antes de decidir"
+              : "a IA decide sozinha e diz o que escolheu"}
+          </p>
+        )}
+        {config && podeConfigurar && (
           <label className="flex items-center gap-2 text-xs text-tinta-suave">
             <input
               type="checkbox"
@@ -108,6 +121,8 @@ export function PainelRecomendadas({ versao }: PainelRecomendadasProps) {
           {erroConfig}
         </p>
       )}
+
+      {resultado === null && <Carregando />}
 
       {resultado?.tipo === "erro" && (
         <ErroDeCarga

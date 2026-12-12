@@ -318,14 +318,18 @@ export function TaskCard({
                     >
                       {cumprido && <Check tamanho={10} strokeWidth={3} />}
                     </span>
+                    {/*
+                      Sem riscar: riscado le como "cancelado" e tira contraste
+                      justo do que foi provado. Quem diz "cumprido" e o check.
+                    */}
                     <span
-                      className={cumprido ? "text-tinta-suave line-through" : ""}
                       title={
                         cumprido
                           ? `verificado pela evidencia #${criterio.evidencia_id}`
                           : "sem evidencia"
                       }
                     >
+                      <span className="sr-only">{cumprido ? "provado: " : "sem prova: "}</span>
                       {criterio.texto}
                     </span>
                   </li>

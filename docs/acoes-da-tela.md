@@ -32,7 +32,7 @@ que a propria pessoa criou.
 | Resolver / reabrir nota, editar nota | A L D | idem | idem |
 | Apagar nota | A L; D (sua) | idem | idem |
 | Ver proximas recomendadas e alertas | A L D R | coluna principal | `/` |
-| "a IA pergunta antes de decidir" | aparece para todos; a API so aceita A | coluna principal | `/` |
+| "a IA pergunta antes de decidir": mudar | A (os outros leem o estado escrito) | coluna principal, checkbox para todos | `/`, checkbox so para A |
 | Filtrar por bloco, prioridade, responsavel | A L D R | coluna principal | `/` |
 | Recarregar o board | A L D R | coluna principal | `/` |
 | Card: ver notas da task | A L D R | board | `/` |
