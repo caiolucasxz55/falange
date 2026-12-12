@@ -1,4 +1,5 @@
 import { HEADER_PROJETO, projetoLembrado } from "@/lib/projeto";
+import type { Campanha } from "@/types/campanha";
 import type {
   Autonomia,
   Configuracao,
@@ -416,4 +417,12 @@ function formatarErroDeValidacao(item: unknown): string {
       ? item.loc.filter((parte) => parte !== "body").join(".")
       : "";
   return campo ? `${campo}: ${msg}` : msg;
+}
+
+// ---------------------------------------------------------------------------
+// campanha (war room)
+
+/** GET /campanha. Sem marco, o projeto inteiro. */
+export function verCampanha(marcoId: number | null = null): Promise<Campanha> {
+  return pedir<Campanha>(marcoId === null ? "/campanha" : `/campanha?marco_id=${marcoId}`);
 }

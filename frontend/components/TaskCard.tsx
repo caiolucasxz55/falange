@@ -169,7 +169,10 @@ export function TaskCard({
 
   return (
     <article
-      className={`relative overflow-hidden rounded border bg-superficie py-3 pr-3 pl-4 ${bloqueada ? "border-pedra-forte" : "border-linha"}`}
+      // Alvo do link "ver o card no board" do war room (/#task-N).
+      id={`task-${task.id}`}
+      tabIndex={-1}
+      className={`relative scroll-mt-4 overflow-hidden rounded border bg-superficie py-3 pr-3 pl-4 ${bloqueada ? "border-pedra-forte" : "border-linha"}`}
     >
       {/* Barra da prioridade: decorativa, o rotulo escrito vai no titulo. */}
       <span

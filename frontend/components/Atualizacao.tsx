@@ -46,11 +46,25 @@ export function AtualizacaoProvider({ children }: { children: ReactNode }) {
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
 
   useEffect(() => {
-    const id = setInterval(() => {
-      // Aba escondida nao gasta requisicao.
+    // Aba escondida nao gasta requisicao.
+    const tique = () => {
       if (document.visibilityState === "visible") recarregar();
-    }, INTERVALO_POLLING);
-    return () => clearInterval(id);
+    };
+    let id = setInterval(tique, INTERVALO_POLLING);
+    // Aba que volta a aparecer busca na hora, sem esperar o proximo tique.
+    // O intervalo recomeca dali: sem isso, um tique logo depois buscaria
+    // tudo de novo.
+    const aoVoltar = () => {
+      if (document.visibilityState !== "visible") return;
+      recarregar();
+      clearInterval(id);
+      id = setInterval(tique, INTERVALO_POLLING);
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
   }, [recarregar]);
   const [notasAbertas, setNotasAbertas] = useState<Nota[] | null>(null);
   const [falhaNotas, setFalhaNotas] = useState(false);

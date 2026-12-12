@@ -85,6 +85,9 @@
 }
 
 @theme inline {
+  /* Geist Mono (next/font no layout): nomes de regiao do war room. */
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
   /* Sem a paleta padrao: cor crua do Tailwind nao gera CSS nenhum. */
   --color-*: initial;
 
@@ -162,4 +165,47 @@ body {
     var(--pedra) 0 6px,
     color-mix(in srgb, var(--pedra) 55%, var(--superficie)) 6px 12px
   );
+}
+
+/* ------------------------------------------------------------ war room */
+
+/* Em combate: a borda pulsa devagar. Devagar de proposito: e trabalho em
+   andamento, nao alarme. */
+@keyframes hex-pulsa {
+  50% {
+    stroke-opacity: 0.35;
+  }
+}
+.hex-pulsa {
+  animation: hex-pulsa 2.4s ease-in-out infinite;
+}
+
+/* Foco do hexagono: contorno claro por cima (o outline padrao nao segue o
+   desenho do hexagono no SVG). */
+.hex-alvo:focus {
+  outline: none;
+}
+.hex-alvo:focus-visible > g > polygon:first-of-type {
+  stroke: var(--tinta);
+  stroke-width: 3;
+  stroke-opacity: 1;
+}
+/* A animacao ganharia do stroke-opacity acima: com foco, nao pulsa. */
+.hex-alvo:focus-visible .hex-pulsa {
+  animation: none;
+}
+
+/* Sem prova na barra: a cor da regiao com a mesma hachura do hexagono. */
+.barra-sem-prova {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 3px,
+    var(--fundo) 3px 5px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hex-pulsa {
+    animation: none;
+  }
 }

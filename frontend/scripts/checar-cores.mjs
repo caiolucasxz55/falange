@@ -424,7 +424,18 @@ function anotar(par) {
   else usados.set(chave, { ...par, onde: new Set([par.onde]) });
 }
 
+// O war room (/campanha) pinta com `data-modo="war-room"`: la os tokens sao
+// os do escuro, e os pares de uso de la so valem medidos nesse modo. Vale
+// para o que mora em components/campanha/ e para quem declara o atributo.
+// No escuro nao ha `superficie-2`: texto sem fundo e medido contra
+// `fundo` e `superficie`.
+const ehWarRoom = (caminho, texto) =>
+  caminho.startsWith("components/campanha/") || /data-modo=["']war-room["']/.test(texto);
+const FUNDOS_WAR_ROOM = ["fundo", "superficie"];
+
 for (const { caminho, texto } of fontes) {
+  const modoDoArquivo = ehWarRoom(caminho, texto) ? "war-room" : "claro";
+  const fundosBase = modoDoArquivo === "war-room" ? FUNDOS_WAR_ROOM : FUNDOS_BASE;
   for (const s of strings(texto)) {
     const classes = s.split(/[^\w:/.\-[\]%]+/).map(classe).filter(Boolean);
     const textos = classes.filter((c) => c.tipo === "text");
@@ -433,9 +444,9 @@ for (const { caminho, texto } of fontes) {
     for (const t of textos) {
       const min = SO_NAO_TEXTO.has(t.token) || t.variante.includes("placeholder") ? MIN_NAO_TEXTO : MIN_TEXTO;
       const compat = fundos.filter((f) => f.variante === t.variante || f.variante === "" || t.variante === "");
-      const alvos = compat.length ? compat : FUNDOS_BASE.map((f) => ({ token: f, alfa: 100 }));
+      const alvos = compat.length ? compat : fundosBase.map((f) => ({ token: f, alfa: 100 }));
       for (const f of alvos) {
-        anotar({ modo: "claro", texto: t.token, fundo: f.token, alfa: f.alfa, min, onde: caminho, origem: "uso" });
+        anotar({ modo: modoDoArquivo, texto: t.token, fundo: f.token, alfa: f.alfa, min, onde: caminho, origem: "uso" });
       }
     }
   }

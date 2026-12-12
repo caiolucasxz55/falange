@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAtualizacao } from "@/components/Atualizacao";
 import { ErroDeCarga, Vazio } from "@/components/Estados";
@@ -88,6 +88,22 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
   }, [chave, filtros, versao]);
 
   const carregando = resultado === null || resultado.chave !== chave;
+
+  // Chegou por /#task-N (o war room manda para ca): o navegador rolaria
+  // sozinho, mas o card so existe depois da busca. Uma vez por chegada.
+  const rolouAte = useRef<string | null>(null);
+  useEffect(() => {
+    if (resultado?.tipo !== "ok") return;
+    const alvo = window.location.hash;
+    if (!/^#task-\d+$/.test(alvo) || rolouAte.current === alvo) return;
+    // Tentou na chegada: achando ou nao, nao tenta de novo. Senao o card
+    // escondido por filtro faria a tela pular quando reaparecesse.
+    rolouAte.current = alvo;
+    const card = document.getElementById(alvo.slice(1));
+    if (!card) return;
+    card.scrollIntoView({ block: "center" });
+    card.focus({ preventScroll: true });
+  }, [resultado]);
   // Mesma regra do listarTasks: valor so de espacos nao vira filtro.
   const comFiltro = Object.values(filtros).some((v) => typeof v === "string" && v.trim() !== "");
   const cria = pode("criar_task");
