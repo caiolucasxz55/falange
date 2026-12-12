@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 
 import { caixa, cantos, centro, RAIO } from "@/components/campanha/geometria";
 import { COR_REGIAO, NOME_REGIAO, ROTULO_ESTADO } from "@/components/campanha/estilos";
@@ -38,14 +38,15 @@ interface DesenhoProps {
   raio?: number;
   /** Classe extra no grupo (destaque, animacao de conquista). */
   className?: string;
+  style?: CSSProperties;
 }
 
 /** Um hexagono no estado pedido. Cada estado tem desenho proprio. */
-export function DesenhoHex({ x, y, estado, bloco, raio = RAIO, className = "" }: DesenhoProps) {
+export function DesenhoHex({ x, y, estado, bloco, raio = RAIO, className = "", style }: DesenhoProps) {
   const cor = COR_REGIAO[bloco];
   const pontos = cantos(x, y, raio - 1);
   return (
-    <g className={className}>
+    <g className={className} style={style}>
       {estado === "livre" && (
         <polygon points={pontos} className={`fill-fundo ${cor.contornoFraco}`} strokeWidth={1.5} />
       )}
@@ -85,12 +86,20 @@ interface MapaProps {
   selecionada: number | null;
   /** `teclado`: veio de Enter/Espaco, nao de clique. */
   onSelecionar: (taskId: number, teclado: boolean) => void;
-  /** Hexagonos que acenderam desde a ultima visita (classe por task). */
-  classeDaTask?: (taskId: number) => string;
+  /**
+   * Conquistadas desde a ultima visita: task -> ordem em que acende. A ordem
+   * vale para o mapa inteiro, e nao por regiao, para a sequencia correr de
+   * uma regiao para a outra.
+   */
+  acesas?: Map<number, number>;
 }
 
+/** Entre uma conquista e a seguinte; e entre as casas de uma mesma task. */
+const PASSO_TASK_MS = 300;
+const PASSO_CASA_MS = 60;
+
 /** Os hexagonos de uma regiao. Tamanho fixo: o SVG cresce com o trabalho. */
-export function MapaRegiao({ regiao, tasks, selecionada, onSelecionar, classeDaTask }: MapaProps) {
+export function MapaRegiao({ regiao, tasks, selecionada, onSelecionar, acesas }: MapaProps) {
   const area = caixa(regiao.hexagonos);
 
   function teclado(evento: KeyboardEvent<SVGGElement>, taskId: number) {
@@ -116,6 +125,8 @@ export function MapaRegiao({ regiao, tasks, selecionada, onSelecionar, classeDaT
         // So o primeiro hexagono de cada task entra no Tab: uma G sao 8
         // casas, e 8 paradas para a mesma task so atrapalhariam.
         const primeiro = h.parte === 0;
+        const ordem = acesas?.get(h.task_id);
+        const acesa = ordem !== undefined;
         return (
           <g
             key={`${h.task_id}-${h.parte}`}
@@ -134,8 +145,21 @@ export function MapaRegiao({ regiao, tasks, selecionada, onSelecionar, classeDaT
               y={y}
               estado={h.estado}
               bloco={regiao.bloco}
-              className={classeDaTask?.(h.task_id) ?? ""}
+              className={acesa ? "hex-acende" : ""}
+              style={
+                acesa ? ({ "--atraso": `${ordem * PASSO_TASK_MS + h.parte * PASSO_CASA_MS}ms` } as CSSProperties) : undefined
+              }
             />
+            {/* Sem movimento, o destaque fica parado: o CSS so o mostra com
+                prefers-reduced-motion. Tracejado, para nao virar selecao. */}
+            {acesa && (
+              <polygon
+                points={cantos(x, y, RAIO - 1)}
+                className="hex-destaque fill-none stroke-tinta"
+                strokeWidth={2}
+                strokeDasharray="3 2"
+              />
+            )}
             {selecionada === h.task_id && (
               <polygon points={cantos(x, y, RAIO - 1)} className="fill-none stroke-tinta" strokeWidth={2.5} />
             )}

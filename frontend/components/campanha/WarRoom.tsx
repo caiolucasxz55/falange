@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useAtualizacao } from "@/components/Atualizacao";
+import { chaveVisita, comparar, guardarVisto, lerVisto, type Visto } from "@/components/campanha/conquista";
 import { COR_REGIAO, NOME_REGIAO } from "@/components/campanha/estilos";
 import { MapaRegiao, PadroesHex } from "@/components/campanha/Hexagonos";
 import {
@@ -15,7 +16,7 @@ import {
 } from "@/components/campanha/Painel";
 import { Carregando, ErroDeCarga, Vazio } from "@/components/Estados";
 import { listarMarcos, mensagemDoErro, verCampanha } from "@/lib/api";
-import type { Campanha } from "@/types/campanha";
+import type { Campanha, TaskDaCampanha } from "@/types/campanha";
 import type { Marco } from "@/types/task";
 
 /**
@@ -26,6 +27,17 @@ interface Resultado {
   chave: string;
   dados: Campanha | null;
   erro: string | null;
+}
+
+/**
+ * O que acendeu nesta campanha (`chave`) desde a ultima visita. `acesas` e
+ * so a ultima leva (task -> ordem); `avisos` (ids) acumula ate o dev
+ * dispensar ou trocar de campanha.
+ */
+interface Conquista {
+  chave: string;
+  acesas: Map<number, number>;
+  avisos: number[];
 }
 
 /**
@@ -41,6 +53,11 @@ export function WarRoom() {
   const [marcos, setMarcos] = useState<Marco[]>([]);
   const [marcoId, setMarcoId] = useState<number | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [conquista, setConquista] = useState<Conquista | null>(null);
+  // O ultimo visto desta aba, por campanha. Vem antes do localStorage: se
+  // ele nao grava (cota cheia), a aba nao reanuncia a mesma conquista a
+  // cada polling.
+  const vistoDaAba = useRef(new Map<string, Visto>());
   const [selecionada, setSelecionada] = useState<number | null>(null);
   // Escolheu pelo teclado: o resumo pode rolar a tela ate ele. Pelo mouse
   // nao, senao no celular cada clique arrasta para baixo do mapa.
@@ -64,7 +81,26 @@ export function WarRoom() {
   useEffect(() => {
     let ativo = true;
     verCampanha(marcoId)
-      .then((dados) => ativo && setResultado({ chave, dados, erro: null }))
+      .then((dados) => {
+        if (!ativo) return;
+        // Compara com o visto e ja grava: a leitura que chega e a que a tela
+        // mostra, entao voltar depois sem conquista nova nao acende nada.
+        const onde = chaveVisita(marcoId);
+        const { novas, visto } = comparar(dados, vistoDaAba.current.get(onde) ?? lerVisto(onde));
+        vistoDaAba.current.set(onde, visto);
+        guardarVisto(onde, visto);
+        setResultado({ chave, dados, erro: null });
+        if (novas.length > 0) {
+          setConquista((antes) => {
+            const avisos = antes?.chave === chave ? antes.avisos : [];
+            return {
+              chave,
+              acesas: new Map(novas.map((t, i) => [t.id, i])),
+              avisos: [...avisos, ...novas.map((t) => t.id).filter((id) => !avisos.includes(id))],
+            };
+          });
+        }
+      })
       .catch((e: unknown) => {
         if (!ativo) return;
         const erro = mensagemDoErro(e);
@@ -84,6 +120,12 @@ export function WarRoom() {
   const campanha = atual?.dados ?? null;
   const tasks = useMemo(() => new Map((campanha?.tasks ?? []).map((t) => [t.id, t])), [campanha]);
   const taskSelecionada = selecionada === null ? null : (tasks.get(selecionada) ?? null);
+  const conquistaAtual = conquista?.chave === chave ? conquista : null;
+  // O aviso le a task de agora: reaberta depois de acender sai da lista, e
+  // titulo editado aparece editado.
+  const avisos = (conquistaAtual?.avisos ?? [])
+    .map((id) => tasks.get(id))
+    .filter((t): t is TaskDaCampanha => t !== undefined && t.estado === "conquistado");
 
   return (
     <div data-modo="war-room" className="rounded-lg border border-linha bg-fundo p-4 text-tinta sm:p-6">
@@ -102,6 +144,8 @@ export function WarRoom() {
             onChange={(e) => {
               setMarcoId(e.target.value === "" ? null : Number(e.target.value));
               setSelecionada(null);
+              // Voltar a esta campanha depois nao reacende o que ja acendeu.
+              setConquista(null);
             }}
             className="rounded border border-linha-campo bg-superficie px-2 py-1 text-xs text-tinta"
           >
@@ -133,6 +177,35 @@ export function WarRoom() {
           }}
         />
       )}
+
+      {/* Regiao viva sempre na pagina: o leitor de tela so anuncia o que muda
+          dentro de uma que ja existia. */}
+      <div role="status" aria-live="polite">
+        {avisos.length > 0 && (
+          <div className="mt-4 rounded border border-linha bg-fundo p-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <h3 className="font-mono text-xs font-semibold tracking-widest text-tinta uppercase">
+                Desde a ultima visita
+              </h3>
+              <button
+                type="button"
+                onClick={() => setConquista(null)}
+                className="text-xs text-tinta-suave underline hover:text-tinta"
+              >
+                Dispensar
+              </button>
+            </div>
+            <ul className="mt-2 space-y-1">
+              {avisos.map((t) => (
+                <li key={t.id} className={`border-l-4 pl-2 text-sm text-tinta ${COR_REGIAO[t.bloco].borda}`}>
+                  <span className="font-mono font-semibold">{NOME_REGIAO[t.bloco].toUpperCase()}</span>: setor
+                  conquistado - #{t.id} {t.titulo}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
 
       {campanha && (
         <div className="mt-4 grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
@@ -168,6 +241,13 @@ export function WarRoom() {
                       {r.tasks} {r.tasks === 1 ? "task" : "tasks"} - {r.pct_conquistado}%
                     </span>
                   </div>
+                  {r.total > 0 && r.contagem.conquistado === r.total && (
+                    <p
+                      className={`mt-2 rounded px-2 py-1 text-center font-mono text-xs font-semibold tracking-widest uppercase ${COR_REGIAO[r.bloco].faixa}`}
+                    >
+                      Regiao conquistada
+                    </p>
+                  )}
                   {r.hexagonos.length === 0 ? (
                     <Vazio className="mt-3">Nenhuma task nesta regiao.</Vazio>
                   ) : (
@@ -176,6 +256,7 @@ export function WarRoom() {
                         regiao={r}
                         tasks={tasks}
                         selecionada={selecionada}
+                        acesas={conquistaAtual?.acesas}
                         onSelecionar={(id, teclado) => {
                           setPeloTeclado(teclado);
                           // De novo na mesma: desmarca (o hexagono e um botao de alternar).

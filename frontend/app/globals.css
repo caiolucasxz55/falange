@@ -204,8 +204,34 @@ body {
   );
 }
 
+/* Conquista desde a ultima visita: a casa cresce e brilha uma vez, 600ms,
+   uma depois da outra (o atraso vem do mapa em --atraso). */
+@keyframes hex-acende {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: none;
+  }
+  40% {
+    transform: scale(1.3);
+    filter: brightness(1.5) drop-shadow(0 0 4px var(--tinta));
+  }
+}
+.hex-acende {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hex-acende 600ms ease-out var(--atraso, 0ms) both;
+}
+.hex-destaque {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hex-pulsa {
+  .hex-pulsa,
+  .hex-acende {
     animation: none;
+  }
+  .hex-destaque {
+    display: inline;
   }
 }

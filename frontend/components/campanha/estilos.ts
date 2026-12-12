@@ -22,6 +22,13 @@ interface CorRegiao {
   nome: string;
   /** Barra do painel lateral. */
   barra: string;
+  /** Filete do aviso de conquista (nao-texto: 3.0 basta). */
+  borda: string;
+  /**
+   * Faixa "Regiao conquistada": a cor da regiao de fundo e o `fundo` como
+   * texto -- o mesmo par do nome da regiao, invertido, com o mesmo contraste.
+   */
+  faixa: string;
 }
 
 export const COR_REGIAO: Record<Bloco, CorRegiao> = {
@@ -31,6 +38,8 @@ export const COR_REGIAO: Record<Bloco, CorRegiao> = {
     contornoFraco: "stroke-brasa-4/20",
     nome: "bg-fundo text-brasa-4",
     barra: "bg-brasa-4",
+    borda: "border-brasa-4",
+    faixa: "bg-brasa-4 text-fundo",
   },
   backend: {
     preenche: "fill-brasa-3",
@@ -38,6 +47,8 @@ export const COR_REGIAO: Record<Bloco, CorRegiao> = {
     contornoFraco: "stroke-brasa-3/20",
     nome: "bg-fundo text-brasa-3",
     barra: "bg-brasa-3",
+    borda: "border-brasa-3",
+    faixa: "bg-brasa-3 text-fundo",
   },
   infra: {
     preenche: "fill-brasa-2",
@@ -45,6 +56,8 @@ export const COR_REGIAO: Record<Bloco, CorRegiao> = {
     contornoFraco: "stroke-brasa-2/20",
     nome: "bg-fundo text-brasa-2",
     barra: "bg-brasa-2",
+    borda: "border-brasa-2",
+    faixa: "bg-brasa-2 text-fundo",
   },
   seguranca: {
     preenche: "fill-brasa-1",
@@ -52,6 +65,8 @@ export const COR_REGIAO: Record<Bloco, CorRegiao> = {
     contornoFraco: "stroke-brasa-1/20",
     nome: "bg-fundo text-brasa-1",
     barra: "bg-brasa-1",
+    borda: "border-brasa-1",
+    faixa: "bg-brasa-1 text-fundo",
   },
 };
 
