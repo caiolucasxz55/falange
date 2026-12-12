@@ -17,6 +17,7 @@ vale. Ler o texto e feio e funciona; o que importa e o erro aparecer no
 `pytest`, e nao em producao.
 """
 
+import json
 import pathlib
 import re
 
@@ -70,12 +71,51 @@ def test_o_caminho_do_painel_e_o_que_o_entrypoint_monta():
 
 
 def test_a_porta_do_painel_e_a_que_o_compose_publica():
-    do_painel = um(r"const PORTA_MCP = (\d+)", texto(PAINEL), "PainelConectarIA")
-    publicadas = re.findall(r'"(\d+):(\d+)"', texto(COMPOSE))
-    assert (do_painel, do_painel) in publicadas, (
-        f"o painel aponta para a porta {do_painel}, que o compose nao "
-        f"publica. Portas publicadas: {publicadas}"
+    """O default do painel e o default que o compose publica para o MCP.
+
+    Desde a instancia estavel, a porta vem do env (`PORTA_MCP`): o painel
+    recebe a mesma variavel no build. Os DOIS defaults tem de ser iguais,
+    senao a tela de desenvolvimento manda a pessoa para a porta errada.
+    """
+    do_painel = um(
+        r'NEXT_PUBLIC_PORTA_MCP \?\? "(\d+)"', texto(PAINEL), "PainelConectarIA"
     )
+    do_compose, interna = um(
+        r'"\$\{PORTA_MCP:-(\d+)\}:(\d+)"', texto(COMPOSE), "docker-compose.yml"
+    )
+    assert do_painel == do_compose == interna, (
+        f"painel {do_painel}, compose publica {do_compose}:{interna}"
+    )
+
+
+def test_o_build_da_tela_recebe_a_porta_do_mcp():
+    """Sem o build arg, a tela da estavel mostraria a porta de desenvolvimento."""
+    um(
+        r"NEXT_PUBLIC_PORTA_MCP: \$\{PORTA_MCP:-\d+\}",
+        texto(COMPOSE),
+        "docker-compose.yml",
+    )
+
+
+def test_o_mcp_json_aponta_falange_para_a_estavel_por_http():
+    """V3, 0.4: `falange` e HTTP na estavel; `falange-teste`, stdio na 8011.
+
+    O token vem do ambiente (`${FALANGE_TOKEN}`), nunca escrito no arquivo,
+    e a porta e a mesma que o `.env.estavel.example` publica.
+    """
+    porta_estavel = um(
+        r"^PORTA_MCP=(\d+)$", texto(RAIZ / ".env.estavel.example"), ".env.estavel.example"
+    )
+    caminho = um(r'^CAMINHO = "([^"]+)"', texto(ENTRYPOINT), "falange_mcp/http.py")
+    for arquivo in (RAIZ / ".mcp.json", EXEMPLO):
+        servidores = json.loads(texto(arquivo))["mcpServers"]
+        real, teste = servidores["falange"], servidores["falange-teste"]
+        assert real["type"] == "http", arquivo.name
+        assert real["url"] == f"http://127.0.0.1:{porta_estavel}{caminho}", arquivo.name
+        assert real["headers"] == {"Authorization": "Bearer ${FALANGE_TOKEN}"}, arquivo.name
+        assert "command" not in real, arquivo.name
+        assert teste["args"] == ["-m", "falange_mcp.stdio"], arquivo.name
+        assert teste["env"]["BACKEND_URL"] == "http://127.0.0.1:8011", arquivo.name
 
 
 def test_o_tipo_no_mcp_json_casa_com_o_transporte():
@@ -99,7 +139,11 @@ def test_o_exemplo_versionado_nao_tem_caminho_pessoal():
         )
 
 
-@pytest.mark.parametrize("arquivo", [PAINEL, EXEMPLO, COMPOSE], ids=lambda p: p.name)
+@pytest.mark.parametrize(
+    "arquivo",
+    [PAINEL, EXEMPLO, COMPOSE, RAIZ / ".mcp.json", RAIZ / ".env.estavel.example"],
+    ids=lambda p: p.name,
+)
 def test_nenhum_token_de_conexao_vazou_para_arquivo_versionado(arquivo):
     """Um `flg_` de verdade aqui seria credencial no git.
 

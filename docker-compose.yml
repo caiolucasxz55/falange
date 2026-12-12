@@ -1,5 +1,10 @@
 # Nome fixo: sem isso o Compose usa o nome da pasta, e renomear/mover o
 # projeto troca o nome dos containers e do volume (o banco "some").
+#
+# A instancia estavel sobe este MESMO arquivo com `-p falange-estavel` e
+# `--env-file .env.estavel` (ver `scripts/estavel.py`): outro nome de
+# projeto da outros containers, outra rede e outro volume, e as portas
+# PORTA_* do env-file nao colidem com as daqui.
 name: falange
 
 services:
@@ -15,7 +20,8 @@ services:
       - pgdata:/var/lib/postgresql
     ports:
       # 5434 no host: a 5432 e do Postgres nativo e a 5433 do rag-whitelabel.
-      - "5434:5432"
+      # A estavel usa a 5436 (PORTA_DB no .env.estavel).
+      - "${PORTA_DB:-5434}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U falange -d falange"]
       interval: 3s
@@ -47,8 +53,9 @@ services:
       EXIGIR_LOGIN: ${EXIGIR_LOGIN:-false}
     ports:
       # 8010 no host: 8000 e 8001 ja estao com outros projetos desta maquina.
-      # Dentro da rede do compose o backend continua na 8000.
-      - "8010:8000"
+      # Dentro da rede do compose o backend continua na 8000. A estavel usa
+      # a 8020 (PORTA_BACKEND).
+      - "${PORTA_BACKEND:-8010}:8000"
     healthcheck:
       # A imagem e slim: nao tem curl nem wget, entao usa o proprio Python.
       test: ["CMD", "python", "-c",
@@ -77,9 +84,32 @@ services:
       # Token que o SSE exige de quem se conecta nele. Porta diferente,
       # segredo diferente: esta e a que fica exposta ao time.
     ports:
-      - "8765:8765"
+      # A estavel usa a 8775 (PORTA_MCP).
+      - "${PORTA_MCP:-8765}:8765"
     depends_on:
       # Espera o backend responder de fato, nao so o container existir.
+      backend:
+        condition: service_healthy
+
+  # Tela em build de producao. Perfil proprio (`tela`) para o `up` de
+  # desenvolvimento nao disputar a 3010 com o `npm run dev`; a estavel liga
+  # o perfil (`scripts/estavel.py`).
+  frontend:
+    profiles: ["tela"]
+    build:
+      context: ./frontend
+      args:
+        # Entra no bundle na hora do build: e a porta que o painel
+        # "Conectar sua IA" mostra.
+        NEXT_PUBLIC_PORTA_MCP: ${PORTA_MCP:-8765}
+    environment:
+      # O proxy /api roda no servidor do Next, dentro da rede do compose.
+      FALANGE_BACKEND_URL: http://backend:8000
+      FALANGE_API_TOKEN: ${API_TOKEN:-}
+    ports:
+      # A estavel usa a 3020 (PORTA_FRONTEND).
+      - "${PORTA_FRONTEND:-3010}:3000"
+    depends_on:
       backend:
         condition: service_healthy
 

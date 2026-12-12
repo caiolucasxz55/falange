@@ -741,6 +741,58 @@ servicos:
 
     docker compose down db-teste migrate-teste backend-teste
 
+## Instancia estavel
+
+O backlog real nao roda no backend que esta sendo escrito. A **estavel** e
+o mesmo `docker-compose.yml`, subido com outro nome de projeto
+(`-p falange-estavel`) e outro env-file (`.env.estavel`): containers, rede,
+volume e portas proprios. Derrubar a stack de desenvolvimento nao a toca.
+
+| | desenvolvimento | sandbox | estavel |
+|---|---|---|---|
+| Postgres | 5434 | 5435 | 5436 |
+| backend | 8010 | 8011 | 8020 |
+| MCP (HTTP) | 8765 | - | 8775 |
+| tela | 3010 (`npm run dev`) | - | 3020 (build de producao) |
+
+As portas do compose vem do env (`PORTA_DB`, `PORTA_BACKEND`, `PORTA_MCP`,
+`PORTA_FRONTEND`), com as de desenvolvimento como padrao. A tela da
+estavel e o servico `frontend` (perfil `tela`, `frontend/Dockerfile`, com
+`output: "standalone"`); o perfil existe para o `up` de desenvolvimento nao
+disputar a 3010 com o `npm run dev`.
+
+Primeira vez: `copy .env.estavel.example .env.estavel` e preencha os
+segredos com valores PROPRIOS (nao os do `.env`).
+
+    python scripts/estavel.py atualizar v2.1.0   # sobe ou troca de versao
+    python scripts/estavel.py status             # tag em uso, portas, ultimo backup
+    python scripts/estavel.py backup             # pg_dump -Fc em backups/, guarda 10
+    python scripts/estavel.py restaurar backups/<arquivo>.dump
+
+`atualizar <tag>` faz um worktree da tag em `.estavel/<tag>` (o codigo da
+estavel e o da tag, nunca o da copia de trabalho), backup, build -- com a
+versao em uso ainda no ar --, migrations e `up`, e espera o `/health` e a
+tela responderem. **Se a migration falhar, restaura o backup e volta para a
+tag anterior.** `.estavel/`, `backups/` e `.env.estavel` ficam fora do git.
+
+`restaurar` recria o banco e faz `pg_restore` nele, em vez de `--clean`:
+com enum e FK, limpar objeto por objeto falha na ordem errada.
+
+O `falange` do `.mcp.json` fala com a estavel por HTTP, com o token de
+conexao pessoal no ambiente:
+
+    "falange": {
+      "type": "http",
+      "url": "http://127.0.0.1:8775/mcp",
+      "headers": {"Authorization": "Bearer ${FALANGE_TOKEN}"}
+    }
+
+Defina `FALANGE_TOKEN` (o `flg_...` gerado em "Conectar sua IA", na tela da
+estavel) antes de abrir o Claude Code. Sem a variavel, o Claude Code avisa
+no `/mcp` e o porteiro recusa com 401. O `falange-teste` continua stdio
+contra a 8011, com o codigo da copia de trabalho: stdio contra o banco
+estavel misturaria o MCP em desenvolvimento com o backend em uso.
+
 ## Configuracao
 
 Cada pacote tem a sua, lida do `.env` ou de variaveis de ambiente:
@@ -1030,8 +1082,9 @@ momento nenhum: ele manda o header e e atendido como a conta de servico.
 
 ## Conectar o Claude
 
-**Claude Code** - o `.mcp.json` na raiz do projeto ja esta pronto. Suba a
-stack e abra o projeto; o servidor `falange` aparece com as 10 tools.
+**Claude Code** - o `.mcp.json` na raiz do projeto ja esta pronto: `falange`
+e a estavel por HTTP (ver "Instancia estavel"), `falange-teste` e o sandbox
+por stdio. Defina `FALANGE_TOKEN` e abra o projeto.
 
 **Claude Desktop** - em `%APPDATA%\Claude\claude_desktop_config.json`:
 

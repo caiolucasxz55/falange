@@ -5,6 +5,47 @@ import { useState } from "react";
 import { entrar, mensagemDoErro } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
 
+interface ContaAcesso {
+  email: string;
+  senha: string;
+  papel: string;
+}
+
+/**
+ * Contas mostradas na tela, lidas de `NEXT_PUBLIC_CONTAS_ACESSO` no
+ * `.env.local` (fora do git), no formato `email:senha:papel;...`.
+ *
+ * Vazio, o painel nao aparece. E atalho de instancia de uma pessoa so: o
+ * valor vai para o bundle do navegador, entao NAO defina isto numa
+ * instancia que outra pessoa alcanca.
+ */
+const CONTAS: ContaAcesso[] = (process.env.NEXT_PUBLIC_CONTAS_ACESSO ?? "")
+  .split(";")
+  .map((item) => item.trim())
+  .filter(Boolean)
+  .map((item) => {
+    const [email = "", senha = "", papel = ""] = item.split(":");
+    return { email, senha, papel };
+  })
+  .filter((c) => c.email && c.senha);
+
+function BotaoCopiar({ valor }: { valor: string }) {
+  const [copiado, setCopiado] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await navigator.clipboard.writeText(valor);
+        setCopiado(true);
+        setTimeout(() => setCopiado(false), 1200);
+      }}
+      className="rounded border border-gray-300 px-1.5 py-0.5 text-xs text-gray-700 hover:bg-gray-100"
+    >
+      {copiado ? "copiado" : "copiar"}
+    </button>
+  );
+}
+
 interface LoginProps {
   /**
    * Chamado depois de entrar. Existe porque, no modo sem login, quem
@@ -92,6 +133,39 @@ export function Login({ onEntrou }: LoginProps = {}) {
           {enviando ? "Entrando..." : "Entrar"}
         </button>
       </form>
+
+      {CONTAS.length > 0 && (
+        <section className="mt-6 rounded border border-gray-200 bg-gray-50 p-3">
+          <h2 className="text-sm font-medium text-gray-900">Contas de acesso</h2>
+          <ul className="mt-2 flex flex-col gap-2">
+            {CONTAS.map((conta) => (
+              <li key={conta.email} className="rounded bg-white p-2 text-xs text-gray-800">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">{conta.papel || "conta"}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail(conta.email);
+                      setSenha(conta.senha);
+                    }}
+                    className="rounded bg-gray-900 px-2 py-0.5 text-xs font-medium text-white hover:bg-gray-700"
+                  >
+                    usar
+                  </button>
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <code className="select-all break-all">{conta.email}</code>
+                  <BotaoCopiar valor={conta.email} />
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <code className="select-all break-all">{conta.senha}</code>
+                  <BotaoCopiar valor={conta.senha} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <p className="mt-6 text-xs text-gray-500">
         Nao existe cadastro aberto nem recuperacao de senha: um admin cria a

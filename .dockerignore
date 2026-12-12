@@ -5,3 +5,10 @@ __pycache__/
 *.db
 *.pyc
 .git/
+# A imagem do backend nao leva a instancia estavel (worktrees e backups)
+# nem o frontend inteiro com node_modules: ele tem imagem propria.
+.env.estavel
+.estavel/
+backups/
+frontend/node_modules/
+frontend/.next/

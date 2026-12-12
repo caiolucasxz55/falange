@@ -6,3 +6,9 @@ __pycache__/
 
 # Senhas das contas de demonstracao usadas nos prints.
 .contas-demo
+
+# Instancia estavel (scripts/estavel.py): segredos, worktrees das tags e
+# backups do banco. O exemplo do env e versionado.
+.env.estavel
+.estavel/
+backups/

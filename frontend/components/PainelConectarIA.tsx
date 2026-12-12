@@ -28,7 +28,10 @@ import type { TokenMCP, TokenMCPCriado } from "@/types/task";
  * `tests/test_conexao_mcp.py` compara estes valores com o docker-compose e
  * com o entrypoint, para o erro nao voltar em silencio.
  */
-const PORTA_MCP = 8765;
+// Vem do build: a estavel publica o MCP em outra porta (PORTA_MCP no
+// compose, que chega aqui como NEXT_PUBLIC_PORTA_MCP). Sem ela, a porta da
+// instancia de desenvolvimento.
+const PORTA_MCP = Number(process.env.NEXT_PUBLIC_PORTA_MCP ?? "8765");
 const CAMINHO_MCP = "/mcp";
 
 function enderecoMCP(): string {

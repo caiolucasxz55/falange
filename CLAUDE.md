@@ -100,7 +100,8 @@ Comandos prontos:
 
 As tools devolvem `{"erro": "..."}` em vez de falhar: leia a mensagem e
 corrija a chamada. "Backend inacessivel" significa que a stack esta fora:
-`docker compose up -d`.
+no `falange-teste`, `docker compose --profile teste up -d`; no `falange`,
+a estavel (`python scripts/estavel.py status`).
 
 ## O Falange aprende; voce nao
 
@@ -161,9 +162,12 @@ Criar projeto e do admin, na tela. Voce nao cria.
 
 ### Dois servidores: use o certo
 
-- `mcp__falange__*` e o **backlog real**. Nunca receba dado de teste.
-- `mcp__falange-teste__*` e o **sandbox descartavel** (backend na 8011,
-  banco em tmpfs que se zera a cada subida).
+- `mcp__falange__*` e o **backlog real**, na instancia ESTAVEL, por HTTP
+  (8775). Roda o codigo da tag em uso, nao o desta copia. Nunca receba dado
+  de teste.
+- `mcp__falange-teste__*` e o **sandbox descartavel** (stdio contra o
+  backend na 8011, banco em tmpfs que se zera a cada subida). Roda o codigo
+  desta copia de trabalho.
 
 **Toda verificacao ponta a ponta vai no `falange-teste`**: criar task para
 conferir um comportamento, exercitar bloqueio, testar erro. Se o servidor de
@@ -175,9 +179,14 @@ nota que ele ditou, a decisao que ele tomou.
 
 ## Autenticacao e papeis
 
-O MCP le `API_TOKEN` do `.env` da raiz (caminho absoluto, porque o stdio nao
-herda o ambiente) e manda em toda chamada. Se uma tool devolver "backend
-recusou o token", o `.env` nao bate com o do backend.
+O `falange` (HTTP) manda o token de conexao pessoal do dev, lido da
+variavel `FALANGE_TOKEN` pelo `.mcp.json` (`${FALANGE_TOKEN}`). Sem ela, o
+porteiro recusa com 401: peca ao dev para gerar o token na tela da estavel e
+definir a variavel.
+
+O `falange-teste` (stdio) le `API_TOKEN` do `.env` da raiz (caminho
+absoluto, porque o stdio nao herda o ambiente). Se uma tool devolver
+"backend recusou o token", o `.env` nao bate com o do backend.
 
 Nunca escreva token no `.mcp.json`: ele e versionado.
 
@@ -223,4 +232,10 @@ tente declarar autoria: `origem` e `autor_id` sao derivados pelo backend.
   `.claude/settings.json`: `allow` para leitura e escrita comum, `ask` se
   for destrutiva (como `apagar_task`).
 - Portas nesta maquina: backend 8010, MCP SSE 8765, frontend 3010, Postgres
-  5434 (8000, 3000, 5432 e 5433 sao de outros projetos).
+  5434 (8000, 3000, 5432 e 5433 sao de outros projetos). Sandbox: backend
+  8011, Postgres 5435. Estavel (`.env.estavel`): Postgres 5436, backend
+  8020, MCP 8775, tela 3020. As portas do compose vem do env (`PORTA_DB`,
+  `PORTA_BACKEND`, `PORTA_MCP`, `PORTA_FRONTEND`), com as de desenvolvimento
+  como padrao.
+- A estavel so muda por `python scripts/estavel.py atualizar <tag>`: nunca
+  suba o compose dela na mao com o codigo desta copia.

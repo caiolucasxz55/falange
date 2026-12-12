@@ -1,0 +1,6 @@
+node_modules
+.next
+# Segredos e contas locais (.env.local) nunca entram na imagem: o proxy le
+# FALANGE_BACKEND_URL e FALANGE_API_TOKEN do ambiente do container.
+.env*
+!.env.example
