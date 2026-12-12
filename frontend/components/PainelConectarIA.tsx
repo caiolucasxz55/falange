@@ -168,7 +168,7 @@ export function PainelConectarIA() {
   }
 
   const campo =
-    "rounded border border-linha px-2 py-1 text-xs text-tinta placeholder:text-tinta-fraca";
+    "rounded border border-linha-campo px-2 py-1 text-xs text-tinta placeholder:text-tinta-fraca";
   const botao =
     "rounded border border-linha bg-superficie px-2 py-0.5 text-xs text-tinta hover:bg-superficie-2 disabled:opacity-50";
 

@@ -102,7 +102,7 @@ export function Login({ onEntrou }: LoginProps = {}) {
             onChange={(e) => setEmail(e.target.value)}
             required
             autoComplete="username"
-            className="rounded border border-linha px-3 py-2 text-sm text-tinta
+            className="rounded border border-linha-campo px-3 py-2 text-sm text-tinta
                        focus:border-marca-forte focus:outline-none"
           />
         </label>
@@ -115,7 +115,7 @@ export function Login({ onEntrou }: LoginProps = {}) {
             onChange={(e) => setSenha(e.target.value)}
             required
             autoComplete="current-password"
-            className="rounded border border-linha px-3 py-2 text-sm text-tinta
+            className="rounded border border-linha-campo px-3 py-2 text-sm text-tinta
                        focus:border-marca-forte focus:outline-none"
           />
         </label>

@@ -16,7 +16,7 @@ interface FiltrosProps {
 /** Barra de filtros. Quem filtra e o backend: isto so monta o pedido. */
 export function Filtros({ filtros, onMudar }: FiltrosProps) {
   const estilo =
-    "rounded border border-linha bg-superficie px-2 py-1 text-sm text-tinta focus:border-marca-forte focus:outline-none";
+    "rounded border border-linha-campo bg-superficie px-2 py-1 text-sm text-tinta focus:border-marca-forte focus:outline-none";
 
   const algumAtivo = Boolean(filtros.bloco || filtros.prioridade || filtros.responsavel);
 

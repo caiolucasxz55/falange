@@ -33,6 +33,9 @@ const SO_NAO_TEXTO = new Set(["tinta-fraca"]);
 const FUNDOS_BASE = ["fundo", "superficie", "superficie-2"];
 
 const PARES_DECLARADOS = [
+  // Borda de campo de formulario: componente, 3.0, nos dois modos.
+  ...FUNDOS_BASE.map((f) => ({ modo: "claro", texto: "linha-campo", fundo: f, min: MIN_NAO_TEXTO, origem: "borda de campo" })),
+  ...["fundo", "superficie"].map((f) => ({ modo: "war-room", texto: "linha-campo", fundo: f, min: MIN_NAO_TEXTO, origem: "borda de campo" })),
   // Anel de foco (2px marca-forte) sobre as superficies de base.
   ...FUNDOS_BASE.map((f) => ({ modo: "claro", texto: "anel", fundo: f, min: MIN_NAO_TEXTO, origem: "anel de foco" })),
   // War room: o doc fixa estes valores e mede a paleta sobre o fundo escuro.
@@ -88,6 +91,65 @@ for (const { caminho, texto } of fontes) {
       for (const m of linha.matchAll(re)) violacoes.push(`${caminho}:${i + 1}: ${m[0]}`);
     }
   });
+}
+
+// Campo de formulario precisa de borda que se veja (WCAG 1.4.11, 3.0): a
+// `linha` serve para divisoria, nao para dizer onde o campo comeca.
+
+// Troca comentario por espaco, mantendo as quebras de linha: um
+// `<input>` citado num comentario nao e campo, e o numero da linha nao muda.
+function semComentarios(texto) {
+  const branco = (m) => m.replace(/[^\n]/g, " ");
+  return texto.replace(/\/\*[\s\S]*?\*\//g, branco).replace(/(^|[^:"'`])\/\/[^\n]*/g, (m, antes) => antes + branco(m.slice(antes.length)));
+}
+
+// A tag inteira a partir do `<`, ate o `>` que a fecha fora de chave e de
+// string. E so nela que se procura o className do campo.
+function tag(texto, inicio) {
+  let chaves = 0;
+  let aspas = null;
+  for (let i = inicio + 1; i < texto.length; i++) {
+    const c = texto[i];
+    if (aspas) {
+      if (c === aspas) aspas = null;
+    } else if (c === '"' || c === "'" || c === "`") aspas = c;
+    else if (c === "{") chaves++;
+    else if (c === "}") chaves--;
+    else if (c === ">" && chaves === 0) return texto.slice(inicio, i + 1);
+  }
+  return texto.slice(inicio);
+}
+
+// A definicao de `nome` mais proxima ANTES do campo: arquivos com varios
+// componentes repetem `campo` e `estilo`, cada um no seu escopo.
+function constante(texto, nome, ate) {
+  let achada = null;
+  for (const d of texto.matchAll(new RegExp(`const ${nome}\\s*=\\s*("[^"]*"|\`[^\`]*\`)`, "g"))) {
+    if (d.index < ate) achada = d[1];
+  }
+  return achada;
+}
+
+const RE_LINHA = /(?<![\w:-])border-linha(?![\w-])/;
+for (const { caminho, texto: original } of fontes) {
+  const texto = semComentarios(original);
+  for (const m of texto.matchAll(/<(input|select|textarea)\b/g)) {
+    const onde = `${caminho}:${texto.slice(0, m.index).split("\n").length}: <${m[1]}>`;
+    const classe = tag(texto, m.index).match(/className=(\{`[^`]*`\}|"[^"]*"|\{[^}]*\})/);
+    if (!classe) continue; // campo nativo, sem classe: borda do navegador
+    let valor = classe[1];
+    // className={estilo} ou `${estilo} w-40`: segue a constante do arquivo.
+    // O que nao da para ler (ternario, cn(...), concatenacao) e reprovado:
+    // passar calado seria dizer "borda visivel" sem ter olhado.
+    const refs = [...valor.matchAll(/\$\{([^}]*)\}|^\{([^}]*)\}$/g)].map((r) => (r[1] ?? r[2]).trim());
+    for (const ref of refs) {
+      const def = /^\w+$/.test(ref) ? constante(texto, ref, m.index) : null;
+      if (def === null) {
+        violacoes.push(`${onde} className com \`${ref}\`, que o checador nao sabe ler (use string ou constante simples)`);
+      } else valor += ` ${def}`;
+    }
+    if (RE_LINHA.test(valor)) violacoes.push(`${onde} com border-linha (use border-linha-campo)`);
+  }
 }
 
 // ------------------------------------------------------------- 2. os tokens
@@ -261,7 +323,7 @@ linhasPares.sort((a, b) => a.modo.localeCompare(b.modo) || a.razao - b.razao);
 
 console.log(`checar-cores: ${fontes.length} arquivos, ${linhasPares.length} pares\n`);
 if (violacoes.length) {
-  console.log(`Cor crua ou literal (${violacoes.length}):`);
+  console.log(`Cor crua, literal ou borda de campo fraca (${violacoes.length}):`);
   for (const v of violacoes) console.log(`  ${v}`);
   console.log("");
 }
@@ -276,7 +338,7 @@ for (const l of linhasPares) {
 }
 
 if (violacoes.length || reprovados.length) {
-  console.log(`\nfalhou: ${violacoes.length} cor(es) crua(s), ${reprovados.length} par(es) abaixo do minimo`);
+  console.log(`\nfalhou: ${violacoes.length} uso(s) proibido(s), ${reprovados.length} par(es) abaixo do minimo`);
   process.exit(1);
 }
-console.log("\nok: nenhuma cor crua, todos os pares no minimo");
+console.log("\nok: nenhuma cor crua, campos com borda visivel, todos os pares no minimo");

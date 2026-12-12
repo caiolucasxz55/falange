@@ -140,7 +140,7 @@ function TrocaDeSenha({ onPronto }: { onPronto: () => void }) {
           placeholder="senha atual"
           required
           autoComplete="current-password"
-          className="rounded border border-linha px-2 py-1 text-sm"
+          className="rounded border border-linha-campo px-2 py-1 text-sm"
         />
         <input
           type="password"
@@ -150,7 +150,7 @@ function TrocaDeSenha({ onPronto }: { onPronto: () => void }) {
           required
           minLength={10}
           autoComplete="new-password"
-          className="rounded border border-linha px-2 py-1 text-sm"
+          className="rounded border border-linha-campo px-2 py-1 text-sm"
         />
         <button
           type="submit"

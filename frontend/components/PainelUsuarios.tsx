@@ -140,7 +140,7 @@ function Linha({
                   editarUsuario(usuario.id, { papel: e.target.value as Papel }),
                 )
               }
-              className="rounded border border-linha px-1 py-0.5 text-xs"
+              className="rounded border border-linha-campo px-1 py-0.5 text-xs"
             >
               {PAPEIS.map((papel) => (
                 <option key={papel} value={papel}>
@@ -214,7 +214,7 @@ function Novo({ onCriado }: { onCriado: () => void }) {
           placeholder="nome"
           required
           minLength={2}
-          className="rounded border border-linha px-2 py-1 text-sm"
+          className="rounded border border-linha-campo px-2 py-1 text-sm"
         />
         <input
           type="email"
@@ -222,7 +222,7 @@ function Novo({ onCriado }: { onCriado: () => void }) {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="email"
           required
-          className="rounded border border-linha px-2 py-1 text-sm"
+          className="rounded border border-linha-campo px-2 py-1 text-sm"
         />
         <input
           type="password"
@@ -232,13 +232,13 @@ function Novo({ onCriado }: { onCriado: () => void }) {
           required
           minLength={10}
           autoComplete="new-password"
-          className="rounded border border-linha px-2 py-1 text-sm"
+          className="rounded border border-linha-campo px-2 py-1 text-sm"
         />
         <div className="flex items-center gap-2">
           <select
             value={papel}
             onChange={(e) => setPapel(e.target.value as Papel)}
-            className="rounded border border-linha px-2 py-1 text-sm"
+            className="rounded border border-linha-campo px-2 py-1 text-sm"
           >
             {PAPEIS.map((p) => (
               <option key={p} value={p}>

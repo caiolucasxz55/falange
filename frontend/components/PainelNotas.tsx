@@ -103,7 +103,7 @@ export function PainelNotas({ onMudou }: PainelNotasProps) {
 
   const notas = resultado?.tipo === "ok" ? resultado.notas : [];
   const estilo =
-    "w-full rounded border border-linha bg-superficie px-3 py-2 text-sm text-tinta focus:border-marca-forte focus:outline-none";
+    "w-full rounded border border-linha-campo bg-superficie px-3 py-2 text-sm text-tinta focus:border-marca-forte focus:outline-none";
   const aba = (ativa: boolean) =>
     `rounded px-2 py-0.5 text-xs ${ativa ? "bg-marca text-tinta" : "border border-linha text-tinta hover:bg-superficie-2"}`;
 

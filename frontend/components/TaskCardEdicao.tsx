@@ -73,7 +73,7 @@ export function TaskCardEdicao({
   }
 
   const estilo =
-    "w-full rounded border border-linha bg-superficie px-2 py-1 text-sm text-tinta focus:border-marca-forte focus:outline-none";
+    "w-full rounded border border-linha-campo bg-superficie px-2 py-1 text-sm text-tinta focus:border-marca-forte focus:outline-none";
 
   return (
     <form onSubmit={enviar} className="space-y-2">

@@ -81,7 +81,7 @@ export function TaskForm({ onCriada }: TaskFormProps) {
   }
 
   const estiloCampo =
-    "w-full rounded border border-linha bg-superficie px-3 py-2 text-sm text-tinta focus:border-marca-forte focus:outline-none";
+    "w-full rounded border border-linha-campo bg-superficie px-3 py-2 text-sm text-tinta focus:border-marca-forte focus:outline-none";
 
   return (
     <form onSubmit={enviar} className="space-y-4 rounded border border-linha bg-superficie p-4">

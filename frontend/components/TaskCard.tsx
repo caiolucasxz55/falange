@@ -231,14 +231,15 @@ export function TaskCard({
                     {/*
                       Quadradinho, nao <input type="checkbox">: nao e campo.
                       Quem marca criterio e a evidencia, no backend -- um
-                      checkbox convidaria a clicar e nada aconteceria.
+                      checkbox convidaria a clicar e nada aconteceria. A borda
+                      e linha-campo: vazio, o contorno e o que diz "sem prova".
                     */}
                     <span
                       aria-hidden
                       className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border text-[9px] leading-none ${
                         cumprido
                           ? "border-sucesso bg-sucesso text-tinta-inversa"
-                          : "border-linha"
+                          : "border-linha-campo"
                       }`}
                     >
                       {cumprido ? "✓" : ""}
@@ -356,7 +357,7 @@ export function TaskCard({
                 placeholder="esperar por #"
                 value={idBloqueadora}
                 onChange={(e) => setIdBloqueadora(e.target.value)}
-                className="w-32 rounded border border-linha px-2 py-1 text-xs"
+                className="w-32 rounded border border-linha-campo px-2 py-1 text-xs"
                 aria-label="Id da task de quem esta depende"
               />
               <button

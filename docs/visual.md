@@ -44,6 +44,7 @@ Consequencias, todas obrigatorias:
 | `tinta` | `#1c1412` | texto principal (17.5) |
 | `tinta-suave` | `#6b5a52` | texto secundario (6.3) |
 | `tinta-fraca` | `#8c7a70` | so placeholder e desabilitado (3.9: nunca em texto de leitura) |
+| `linha-campo` | = `tinta-fraca` | borda de controle: input, select, textarea e a caixa de criterio do card (4.09; a WCAG 1.4.11 pede 3.0, e `linha` da 1.2) |
 
 ### Semantica
 
@@ -55,8 +56,8 @@ Consequencias, todas obrigatorias:
 - Bloqueada = `pedra`: cinza quente com textura listrada e icone de
   cadeado. NAO e vermelho: com uma paleta vermelha, bloqueio vermelho se
   confunde com prioridade alta. Pedra tambem e a "fortaleza" do war room.
-- Erro (formulario, API) = `perigo` `#9e2f2f` (7.0) sobre `#fdecea`, com
-  icone.
+- Erro (formulario, API) = `perigo` `#9e2f2f` sobre `#fdecea` (6.33; 6.98
+  sobre o `fundo`), com icone.
 - Sucesso, concluida, evidencia = `sucesso` `#256b5c` (6.1). E a unica cor
   fria do sistema, de proposito: ela so aparece quando algo deu certo.
 - Aviso (parada, inversao, marco em risco) = fundo brasa-4 com texto

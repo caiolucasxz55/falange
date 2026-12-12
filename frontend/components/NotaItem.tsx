@@ -81,7 +81,7 @@ export function NotaItem({ nota, onAtualizada, onApagada }: NotaItemProps) {
   const botao =
     "rounded border border-linha px-2 py-0.5 text-tinta hover:bg-superficie-2 disabled:opacity-50";
   const campo =
-    "w-full rounded border border-linha bg-superficie px-2 py-1 text-xs text-tinta focus:border-marca-forte focus:outline-none";
+    "w-full rounded border border-linha-campo bg-superficie px-2 py-1 text-xs text-tinta focus:border-marca-forte focus:outline-none";
 
   return (
     <li className={`rounded border p-2 ${nota.resolvida ? "border-linha bg-superficie-2" : "border-linha"}`}>

@@ -69,7 +69,7 @@ export function SeletorProjeto() {
             value={atual.projeto.slug}
             onChange={(e) => trocar(e.target.value)}
             aria-label="Projeto"
-            className="rounded border border-linha px-2 py-1 text-sm text-tinta"
+            className="rounded border border-linha-campo px-2 py-1 text-sm text-tinta"
           >
             {projetos.map((p) => (
               <option key={p.id} value={p.slug}>
@@ -136,7 +136,7 @@ function Novo({
         placeholder="nome"
         required
         minLength={2}
-        className="rounded border border-linha px-2 py-1 text-sm"
+        className="rounded border border-linha-campo px-2 py-1 text-sm"
       />
       <input
         value={slug}
@@ -146,7 +146,7 @@ function Novo({
         minLength={2}
         pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?"
         title="minusculas, digitos e hifen; sem hifen nas pontas"
-        className="rounded border border-linha px-2 py-1 text-sm"
+        className="rounded border border-linha-campo px-2 py-1 text-sm"
       />
       <button
         type="submit"

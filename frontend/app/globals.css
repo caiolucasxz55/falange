@@ -66,6 +66,11 @@
   --aviso-fundo: color-mix(in srgb, var(--brasa-4) 15%, var(--superficie));
 
   --anel: var(--marca-forte);
+  /* Borda de controle: input, select, textarea e a caixa de criterio do
+     card, que diz "ainda sem prova" so pelo contorno. A `linha` (1.2) some
+     contra a superficie; controle precisa de 3.0 (WCAG 1.4.11). Reusa a
+     tinta-fraca, que ja e a cor de placeholder: nenhum hex novo. */
+  --linha-campo: var(--tinta-fraca);
 }
 
 /* War room (Etapa 4): so os valores que o doc fixa. Os outros herdam do
@@ -92,6 +97,7 @@
   --color-superficie: var(--superficie);
   --color-superficie-2: var(--superficie-2);
   --color-linha: var(--linha);
+  --color-linha-campo: var(--linha-campo);
   --color-tinta: var(--tinta);
   --color-tinta-suave: var(--tinta-suave);
   --color-tinta-fraca: var(--tinta-fraca);
