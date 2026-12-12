@@ -79,58 +79,165 @@ function arquivos(pasta) {
   return saida;
 }
 
-const fontes = PASTAS.flatMap((p) => arquivos(join(RAIZ, p))).map((caminho) => ({
-  caminho: relative(RAIZ, caminho).replaceAll("\\", "/"),
-  texto: readFileSync(caminho, "utf8"),
-}));
+// So o que e codigo: comentario e texto solto de JSX viram espaco, mantendo
+// as quebras de linha (o numero da linha nao muda). Um `<input>` ou um
+// "#125" citado num comentario, ou "Task #125" escrito numa <p>, nao e cor
+// nem campo. Le como um parser pequeno: string, template (com `${}`), regex,
+// comentario, e em .tsx o elemento JSX -- atributos e `{...}` sao codigo, o
+// texto entre as tags nao (la um `//` ou um apostrofo e so texto).
+const posicao = (texto, i) => `linha ${texto.slice(0, i).split("\n").length}`;
 
-// Troca comentario por espaco, mantendo as quebras de linha: um
-// `<input>` ou um "#125" citado num comentario nao e codigo, e o numero da
-// linha nao muda. Le caractere a caractere para nao confundir um `//` dentro
-// de string com comentario. Limite conhecido: `//` em texto solto de JSX
-// (<p>http://x</p>) tambem e tratado como comentario.
-function semComentarios(texto) {
-  let saida = "";
-  let i = 0;
-  let aspas = null;
-  while (i < texto.length) {
-    const c = texto[i];
-    const prox = texto[i + 1];
-    if (aspas) {
-      saida += c;
-      if (c === "\\") {
-        saida += prox ?? "";
-        i += 2;
-        continue;
-      }
-      if (c === aspas) aspas = null;
-      i++;
-    } else if (c === '"' || c === "'" || c === "`") {
-      aspas = c;
-      saida += c;
-      i++;
-    } else if (c === "/" && prox === "*") {
-      const fimC = texto.indexOf("*/", i + 2);
-      const ate = fimC === -1 ? texto.length : fimC + 2;
-      saida += texto.slice(i, ate).replace(/[^\n]/g, " ");
-      i = ate;
-    } else if (c === "/" && prox === "/") {
-      const fimL = texto.indexOf("\n", i);
-      const ate = fimL === -1 ? texto.length : fimL;
-      saida += " ".repeat(ate - i);
-      i = ate;
-    } else {
-      saida += c;
-      i++;
+function soCodigo(texto, tsx) {
+  const n = texto.length;
+  const saida = texto.split("");
+  const apagar = (de, ate) => {
+    for (let k = de; k < ate; k++) if (saida[k] !== "\n" && saida[k] !== "\r") saida[k] = " ";
+  };
+  // Ultimo caractere significativo antes de i: decide se `/` e regex e se
+  // `<` abre JSX (depois de `(`, `=`, `?`, `return`... e nao depois de nome,
+  // onde e generico ou comparacao).
+  function antes(i) {
+    let k = i - 1;
+    while (k >= 0 && /\s/.test(texto[k])) k--;
+    if (k < 0) return "";
+    if (/[\w$]/.test(texto[k])) {
+      let w = k;
+      while (w >= 0 && /[\w$]/.test(texto[w])) w--;
+      const palavra = texto.slice(w + 1, k + 1);
+      return /^(return|yield|await|case|default|typeof|void|in|of)$/.test(palavra) ? "(" : "a";
     }
+    return texto[k];
   }
-  return saida;
+  const abreExpressao = (c) => c === "" || "([{,;=:?!&|~^+-*%<>}".includes(c);
+  // `<` abre JSX se vem onde cabe uma expressao e nao e generico de funcao
+  // seta (`<T,>(x) =>`, `<T extends U>`).
+  const ehJsx = (i) =>
+    /[A-Za-z>]/.test(texto[i + 1] ?? "") &&
+    abreExpressao(antes(i)) &&
+    !/^<\s*[A-Za-z_$][\w$]*\s*(?:,|extends\b)/.test(texto.slice(i, i + 80));
+
+  function stringAte(i, aspas) {
+    for (i++; i < n; i++) {
+      if (texto[i] === "\\") i++;
+      else if (texto[i] === aspas || (aspas !== "`" && texto[i] === "\n")) return i + 1;
+    }
+    return n;
+  }
+  // Atributo JSX ("a\n b"): sem escape e atravessando linha.
+  function atributo(i, aspas) {
+    const f = texto.indexOf(aspas, i + 1);
+    return f === -1 ? n : f + 1;
+  }
+  function template(i) {
+    for (i++; i < n; i++) {
+      if (texto[i] === "\\") i++;
+      else if (texto[i] === "`") return i + 1;
+      else if (texto[i] === "$" && texto[i + 1] === "{") i = codigo(i + 2, true) - 1;
+    }
+    return n;
+  }
+  function regex(i) {
+    let classe = false;
+    for (i++; i < n; i++) {
+      const c = texto[i];
+      if (c === "\\") i++;
+      else if (c === "[") classe = true;
+      else if (c === "]") classe = false;
+      else if (c === "/" && !classe) break;
+      else if (c === "\n") return i;
+    }
+    i++;
+    while (i < n && /[a-z]/.test(texto[i])) i++;
+    return i;
+  }
+  // Codigo ate o `}` que fecha (dentro de `{}`/`${}`) ou ate o fim.
+  function codigo(i, ateChave) {
+    let chaves = 0;
+    while (i < n) {
+      const c = texto[i];
+      const prox = texto[i + 1];
+      if (c === '"' || c === "'") i = stringAte(i, c);
+      else if (c === "`") i = template(i);
+      else if (c === "/" && prox === "*") {
+        const f = texto.indexOf("*/", i + 2);
+        const ate = f === -1 ? n : f + 2;
+        apagar(i, ate);
+        i = ate;
+      } else if (c === "/" && prox === "/") {
+        const f = texto.indexOf("\n", i);
+        const ate = f === -1 ? n : f;
+        apagar(i, ate);
+        i = ate;
+      } else if (c === "/" && abreExpressao(antes(i))) i = regex(i);
+      else if (tsx && c === "<" && ehJsx(i)) i = elemento(i);
+      else if (c === "{") {
+        chaves++;
+        i++;
+      } else if (c === "}") {
+        if (ateChave && chaves === 0) return i + 1;
+        chaves--;
+        i++;
+      } else i++;
+    }
+    return n;
+  }
+  // A tag de `<` ate `>`: atributos sao codigo. Devolve [fim, autoFechada].
+  function tagAte(inicioTag) {
+    let i = inicioTag;
+    for (i++; i < n; i++) {
+      const c = texto[i];
+      if (c === '"' || c === "'") i = atributo(i, c) - 1;
+      else if (c === "{") i = codigo(i + 1, true) - 1;
+      else if (c === ">") return [i + 1, texto[i - 1] === "/"];
+    }
+    throw new Error(`tag aberta em ${posicao(texto, inicioTag)} nunca fecha`);
+  }
+  // Elemento inteiro: abertura, filhos (texto apagado, `{}` e elementos
+  // filhos como codigo) e fechamento.
+  function elemento(inicio) {
+    let i = inicio;
+    const [fimAbre, autoFechada] = tagAte(i);
+    if (autoFechada) return fimAbre;
+    i = fimAbre;
+    let inicioTexto = i;
+    while (i < n) {
+      const c = texto[i];
+      if (c === "<" && texto[i + 1] === "/") {
+        apagar(inicioTexto, i);
+        return tagAte(i)[0];
+      }
+      if (c === "<" || c === "{") {
+        apagar(inicioTexto, i);
+        i = c === "<" ? elemento(i) : codigo(i + 1, true);
+        inicioTexto = i;
+      } else i++;
+    }
+    // Sem fechamento: melhor parar do que apagar o resto do arquivo calado.
+    throw new Error(`elemento aberto em ${posicao(texto, inicio)} nunca fecha`);
+  }
+
+  codigo(0, false);
+  return saida.join("");
 }
 
-const violacoes = [];
+// Arquivo que o leitor nao entende vira violacao: um checker que pula o que
+// nao leu diria "ok" sem ter olhado.
+const errosDeLeitura = [];
+const fontes = PASTAS.flatMap((p) => arquivos(join(RAIZ, p))).map((caminho) => {
+  const nome = relative(RAIZ, caminho).replaceAll("\\", "/");
+  const texto = readFileSync(caminho, "utf8");
+  try {
+    return { caminho: nome, texto: soCodigo(texto, caminho.endsWith(".tsx")) };
+  } catch (e) {
+    errosDeLeitura.push(`${nome}: nao consegui ler (${e.message})`);
+    return { caminho: nome, texto: "" };
+  }
+});
+
+const violacoes = [...errosDeLeitura];
 for (const { caminho, texto } of fontes) {
-  // Comentario nao pinta nada: "#125" ali e numero de task, nao cor.
-  semComentarios(texto).split(/\r?\n/).forEach((linha, i) => {
+  // `texto` ja vem sem comentario e sem texto de JSX (soCodigo).
+  texto.split(/\r?\n/).forEach((linha, i) => {
     for (const re of [RE_CRUA, RE_LITERAL]) {
       for (const m of linha.matchAll(re)) violacoes.push(`${caminho}:${i + 1}: ${m[0]}`);
     }
@@ -168,8 +275,7 @@ function constante(texto, nome, ate) {
 }
 
 const RE_LINHA = /(?<![\w:-])border-linha(?![\w-])/;
-for (const { caminho, texto: original } of fontes) {
-  const texto = semComentarios(original);
+for (const { caminho, texto } of fontes) {
   for (const m of texto.matchAll(/<(input|select|textarea)\b/g)) {
     const onde = `${caminho}:${texto.slice(0, m.index).split("\n").length}: <${m[1]}>`;
     const classe = tag(texto, m.index).match(/className=(\{`[^`]*`\}|"[^"]*"|\{[^}]*\})/);
