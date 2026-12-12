@@ -830,6 +830,7 @@ banco nem por engano.
 | `apagar_evidencia` | sim (criterio volta a "nao verificado") |
 | `ver_evolucao` | nao (throughput, ciclo e marcos) |
 | `resumo_periodo` | nao (o que mudou, travou e esta em risco) |
+| `situacao_da_campanha` | nao (boletim do war room: numeros do `/campanha`, sem conta propria) |
 | `sugerir_proximas` | nao (ranking explicado) |
 | `ver_calibracao` | nao (estimado x real) |
 | `ver_perfil` | nao (o que o time ensinou) |

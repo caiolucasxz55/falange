@@ -66,7 +66,9 @@
       "mcp__falange__ver_evolucao",
       "mcp__falange-teste__ver_evolucao",
       "mcp__falange__resumo_periodo",
-      "mcp__falange-teste__resumo_periodo"
+      "mcp__falange-teste__resumo_periodo",
+      "mcp__falange__situacao_da_campanha",
+      "mcp__falange-teste__situacao_da_campanha"
     ],
     "ask": [
       "mcp__falange__apagar_task",

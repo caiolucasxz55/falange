@@ -1126,3 +1126,105 @@ def resumo_periodo(dias: int = 7) -> dict:
         "marcos": marcos,
         "aviso": evolucao.get("aviso"),
     }
+
+
+def _regiao_do_boletim(r: dict) -> dict:
+    """Uma regiao do /campanha, sem as coordenadas.
+
+    Regiao sem task vem sem porcentagem: o backend devolve 0.0 para ela
+    (divisao por zero vira zero), e "o frontend esta 0% conquistado" seria
+    narrar uma frente que nem existe nesta campanha.
+    """
+    if r["total"] == 0:
+        return {"regiao": r["bloco"], "tasks": r["tasks"], "vazia": True}
+    return {
+        "regiao": r["bloco"],
+        "vazia": False,
+        "tasks": r["tasks"],
+        "pct_conquistado": r["pct_conquistado"],
+        "pct_sem_prova": r["pct_sem_prova"],
+        "hexagonos": r["total"],
+        "hexagonos_por_estado": r["contagem"],
+        # Em combate ha mais de `dias_parada` dias sem andar.
+        "frentes_paradas": r["frentes_paradas"],
+        # O que ainda segura outras tasks (fortaleza ou ainda aberta).
+        "mais_travam": r["mais_travam"],
+    }
+
+
+def situacao_da_campanha(marco_id: int | None = None) -> dict:
+    """A campanha do war room, para narrar em tom de boletim de guerra.
+
+    Sem `marco_id`, o projeto inteiro; com ele, so as tasks daquele marco.
+    O territorio e trabalho: cada regiao e um bloco (frontend, backend,
+    infra, seguranca), e `pct_conquistado` e a parte do trabalho concluida
+    COM prova em todo criterio. `pct_sem_prova` (concluida sem prova) fica
+    fora do conquistado -- diga isso, nao some as duas.
+
+    `hexagonos_por_estado` conta HEXAGONOS (trabalho), nao tasks: uma G
+    conquistada sao ate 8. Para falar de quantidade de task, use `tasks`
+    e a lista `tasks`.
+
+    Narre SO com os numeros que vierem aqui: nao calcule media, tendencia
+    nem previsao que nao esteja nos campos. Se vier `vazia` -- na campanha
+    ou numa regiao --, diga que ali nao ha territorio e nao fale em
+    porcentagem. Quem conquista e o time: nao ha placar por pessoa, e os
+    dados nem trazem responsavel.
+
+    Cada numero e copiado da resposta de GET /campanha; esta tool so
+    escolhe os campos (sem as coordenadas dos hexagonos, que sao da tela).
+    """
+    params = {"marco_id": marco_id} if marco_id is not None else None
+    campanha = _pedir("GET", "/campanha", params=params)
+    if isinstance(campanha, dict) and campanha.get("erro"):
+        return campanha
+
+    marco = campanha.get("marco")
+    if marco is not None:
+        previsao = marco.get("previsao") or {}
+        marco = {
+            "id": marco.get("id"),
+            "nome": marco.get("nome"),
+            "data_alvo": marco.get("data_alvo"),
+            "fechado_em": marco.get("fechado_em"),
+            "veredito": previsao.get("veredito"),
+            "previsao": previsao,
+        }
+
+    total = campanha["total"]
+    if total["total"] == 0:
+        # Sem a previsao: "0 tasks, 0 dias restantes" e numero de campanha
+        # que nao tem territorio, e convida a narrar o que nao existe.
+        if marco is not None:
+            marco = {k: v for k, v in marco.items() if k != "previsao"}
+        return {
+            "marco": marco,
+            "vazia": True,
+            "aviso": (
+                "esta campanha ainda nao tem task: nao ha territorio para "
+                "conquistar, e porcentagem aqui nao diria nada"
+            ),
+        }
+
+    return {
+        "marco": marco,
+        "vazia": False,
+        "total": {
+            "pct_conquistado": total["pct_conquistado"],
+            "pct_sem_prova": total["pct_sem_prova"],
+            "hexagonos": total["total"],
+            "hexagonos_por_estado": total["contagem"],
+        },
+        "regioes": [_regiao_do_boletim(r) for r in campanha["regioes"]],
+        "dias_parada": campanha["dias_parada"],
+        "tasks": [
+            {
+                "id": t["id"],
+                "titulo": t["titulo"],
+                "regiao": t["bloco"],
+                "estado": t["estado"],
+                "concluida_em": t["concluida_em"],
+            }
+            for t in campanha["tasks"]
+        ],
+    }
