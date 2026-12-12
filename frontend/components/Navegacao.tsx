@@ -32,7 +32,7 @@ export function Navegacao() {
   return (
     <nav
       aria-label="Principal"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-linha pb-2"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2"
     >
       <div
         role="group"

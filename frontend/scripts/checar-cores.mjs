@@ -322,7 +322,8 @@ for (const { caminho, texto } of fontes) {
   for (const s of strings(texto)) {
     const classes = s.split(/[^\w:/.\-[\]%]+/).map(classe).filter(Boolean);
     const textos = classes.filter((c) => c.tipo === "text");
-    const fundos = classes.filter((c) => c.tipo === "bg");
+    // backdrop: e o veu atras de um <dialog>, nao fundo de texto nenhum.
+    const fundos = classes.filter((c) => c.tipo === "bg" && !c.variante.split(":").includes("backdrop"));
     for (const t of textos) {
       const min = SO_NAO_TEXTO.has(t.token) || t.variante.includes("placeholder") ? MIN_NAO_TEXTO : MIN_TEXTO;
       const compat = fundos.filter((f) => f.variante === t.variante || f.variante === "" || t.variante === "");

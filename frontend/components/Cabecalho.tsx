@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { mensagemDoErro, sair, trocarSenha } from "@/lib/api";
+import { AcoesRapidas } from "@/components/AcoesRapidas";
 import { Navegacao } from "@/components/Navegacao";
 import { SeletorProjeto } from "@/components/SeletorProjeto";
 import { useSessao } from "@/components/SessaoProvider";
@@ -102,7 +103,10 @@ export function Cabecalho({ onEntrar }: CabecalhoProps) {
 
       {trocando && <TrocaDeSenha onPronto={() => setTrocando(false)} />}
 
-      <Navegacao />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-linha pb-2">
+        <Navegacao />
+        <AcoesRapidas />
+      </div>
     </header>
   );
 }

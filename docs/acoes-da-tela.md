@@ -24,10 +24,10 @@ que a propria pessoa criou.
 
 | Acao | Papeis | Antes | Depois |
 |---|---|---|---|
-| Criar task (titulo, descricao, estimativa, bloco) | A L D | barra lateral | `/`, coluna da esquerda (gaveta na #125) |
+| Criar task (titulo, descricao, estimativa, bloco) | A L D | barra lateral | botao "Nova task" do cabecalho, gaveta, toda rota (#125) |
 | ... definir prioridade ao criar | A L | idem | idem |
 | ... atribuir responsavel ao criar | A L; D so a si | idem | idem |
-| Ver notas abertas / resolvidas | A L D R | barra lateral | `/`, coluna da esquerda (gaveta na #125) |
+| Ver notas abertas / resolvidas | A L D R | barra lateral | botao "Notas" (com contador de abertas) do cabecalho, gaveta, toda rota (#125) |
 | Registrar nota | A L D | idem | idem |
 | Resolver / reabrir nota, editar nota | A L D | idem | idem |
 | Apagar nota | A L; D (sua) | idem | idem |

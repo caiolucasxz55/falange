@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
+import { AtualizacaoProvider } from "@/components/Atualizacao";
 import { Cabecalho } from "@/components/Cabecalho";
 import { Login } from "@/components/Login";
 import { SessaoProvider, useSessao } from "@/components/SessaoProvider";
@@ -46,9 +47,11 @@ function Portao({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[90rem] px-4 py-8">
-      <Cabecalho onEntrar={() => setQuerEntrar(true)} />
-      <main>{children}</main>
-    </div>
+    <AtualizacaoProvider>
+      <div className="mx-auto w-full max-w-[90rem] px-4 py-8">
+        <Cabecalho onEntrar={() => setQuerEntrar(true)} />
+        <main>{children}</main>
+      </div>
+    </AtualizacaoProvider>
   );
 }

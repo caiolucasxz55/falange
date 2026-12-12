@@ -14,8 +14,6 @@ const ROTULO_COLUNA: Record<Status, string> = {
   concluida: "Concluida",
 };
 
-const INTERVALO_POLLING = 15_000;
-
 /**
  * Coluna vazia diz o que falta e por onde se chega la. Quem nao escreve
  * (leitor) ve so o que falta: apontar um botao que ele nao tem nao ajuda.
@@ -87,14 +85,6 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
       ativo = false;
     };
   }, [chave, filtros, versao]);
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      // Aba escondida nao gasta requisicao.
-      if (document.visibilityState === "visible") onRecarregar();
-    }, INTERVALO_POLLING);
-    return () => clearInterval(id);
-  }, [onRecarregar]);
 
   const carregando = resultado === null || resultado.chave !== chave;
   // Mesma regra do listarTasks: valor so de espacos nao vira filtro.

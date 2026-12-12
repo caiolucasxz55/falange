@@ -17,10 +17,15 @@ type Resultado =
 interface PainelNotasProps {
   /** Avisa o board: nota nova pode mudar o contador do card da task. */
   onMudou: () => void;
+  /**
+   * Muda para buscar a lista de novo sem desmontar o painel (a gaveta muda
+   * a cada abertura): desmontar jogaria fora o rascunho da nota.
+   */
+  recarga?: number;
 }
 
 /** Notas do time: registro, lista (abertas ou resolvidas) e acoes. */
-export function PainelNotas({ onMudou }: PainelNotasProps) {
+export function PainelNotas({ onMudou, recarga = 0 }: PainelNotasProps) {
   const { pode } = useSessao();
   const podeCriar = pode("criar_nota");
   const [mostrarResolvidas, setMostrarResolvidas] = useState(false);
@@ -32,7 +37,7 @@ export function PainelNotas({ onMudou }: PainelNotasProps) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  const chave = `${mostrarResolvidas}#${versao}`;
+  const chave = `${mostrarResolvidas}#${versao}#${recarga}`;
 
   useEffect(() => {
     let ativo = true;
