@@ -12,6 +12,9 @@ import {
 import { useSessao } from "@/components/SessaoProvider";
 import type { Papel, Usuario } from "@/types/task";
 import { Carregando, ErroDeCarga } from "@/components/Estados";
+import { Botao } from "@/components/ui/Botao";
+import { Entrada, Escolha } from "@/components/ui/Campo";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 
 /** Papeis que um admin pode atribuir. `ia` fica fora: e conta de servico. */
 const PAPEIS: Papel[] = ["admin", "lead", "dev", "leitor"];
@@ -55,9 +58,9 @@ export function PainelUsuarios() {
   // painel esta vazio, em vez de meia grade sem explicacao.
   if (!podeGerir) {
     return (
-      <section className="mb-4 rounded border border-linha p-3">
-        <h2 className="text-sm font-semibold text-tinta">Time</h2>
-        <p className="mt-1 text-xs text-tinta-suave">
+      <section className="mb-4 rounded-xl border border-linha p-4">
+        <h2 className="text-lg font-semibold text-tinta">Time</h2>
+        <p className="mt-1 text-sm text-tinta-suave">
           Cadastrar pessoas e mudar papel e do admin. Aqui ao lado voce conecta
           o seu Claude ao Falange.
         </p>
@@ -68,15 +71,15 @@ export function PainelUsuarios() {
   const recarregar = () => setVersao((v) => v + 1);
 
   return (
-    <section className="mb-4 rounded border border-linha p-3">
-      <button
-        type="button"
-        onClick={() => setAberto((v) => !v)}
-        className="flex w-full items-center justify-between text-left"
-      >
-        <h2 className="text-sm font-semibold text-tinta">Time</h2>
-        <span className="text-xs text-tinta-suave">{aberto ? "fechar" : "abrir"}</span>
-      </button>
+    <section className="mb-4 rounded-xl border border-linha p-4">
+      {/* O titulo fora do botao: titulo dentro de botao some da lista de
+          titulos do leitor de tela. */}
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-tinta">Time</h2>
+        <Botao variante="fantasma" tamanho="sm" aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
+          {aberto ? "fechar" : "abrir"}
+        </Botao>
+      </div>
 
       {aberto && (
         <>
@@ -137,63 +140,59 @@ function Linha({
   }
 
   return (
-    <li className="rounded border border-linha bg-superficie-2 p-2 text-sm">
+    <li className="rounded-[10px] border border-linha bg-superficie-2 p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="font-medium text-tinta">{usuario.nome}</span>
           {souEu && <span className="ml-1 text-xs text-tinta-suave">(voce)</span>}
           <span className="ml-2 text-xs text-tinta-suave">{usuario.email}</span>
-          {!usuario.ativo && (
-            <span className="ml-2 rounded bg-linha px-1 text-xs text-tinta">
-              inativo
-            </span>
-          )}
+          {!usuario.ativo && <Etiqueta className="ml-2">inativo</Etiqueta>}
         </div>
 
         {eServico ? (
           <span className="text-xs text-tinta-suave">conta de servico do MCP</span>
         ) : (
-          <div className="flex items-center gap-2">
-            <select
+          <div className="flex flex-wrap items-center gap-1">
+            <Escolha
               value={usuario.papel}
+              aria-label={`Papel de ${usuario.nome}`}
               onChange={(e) =>
                 aplicar(() =>
                   editarUsuario(usuario.id, { papel: e.target.value as Papel }),
                 )
               }
-              className="rounded border border-linha-campo px-1 py-0.5 text-xs"
             >
               {PAPEIS.map((papel) => (
                 <option key={papel} value={papel}>
                   {papel}
                 </option>
               ))}
-            </select>
+            </Escolha>
 
-            <button
-              type="button"
+            <Botao
+              variante="fantasma"
+              tamanho="sm"
               onClick={() =>
                 aplicar(() => editarUsuario(usuario.id, { ativo: !usuario.ativo }))
               }
-              className="text-xs text-tinta-suave underline hover:text-tinta"
             >
               {usuario.ativo ? "desativar" : "reativar"}
-            </button>
+            </Botao>
 
-            <button
-              type="button"
+            <Botao
+              variante="fantasma"
+              tamanho="sm"
               onClick={() => aplicar(() => cortarSessoes(usuario.id))}
               title="Derruba as sessoes abertas sem mexer na conta"
-              className="text-xs text-tinta-suave underline hover:text-tinta"
             >
               cortar sessoes
-            </button>
+            </Botao>
           </div>
         )}
       </div>
 
       {erro !== null && (
-        <p role="alert" className="mt-1 text-xs text-perigo">
+        <p role="alert" className="mt-2 rounded-lg bg-perigo-fundo px-2 py-1 text-sm text-perigo">
           {erro}
         </p>
       )}
@@ -224,59 +223,52 @@ function Novo({ onCriado }: { onCriado: () => void }) {
 
   return (
     <form onSubmit={submeter} className="mt-3 border-t border-linha pt-3">
-      <p className="mb-2 text-xs text-tinta-suave">
+      <p className="mb-2 text-sm text-tinta-suave">
         Nova conta. Nao ha convite por email: entregue a senha a pessoa e peca
         que ela troque.
       </p>
       <div className="flex flex-col gap-2">
-        <input
+        <Entrada
           value={nome}
           onChange={(e) => setNome(e.target.value)}
           placeholder="nome"
+          aria-label="nome"
           required
           minLength={2}
-          className="rounded border border-linha-campo px-2 py-1 text-sm"
         />
-        <input
+        <Entrada
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="email"
+          aria-label="email"
           required
-          className="rounded border border-linha-campo px-2 py-1 text-sm"
         />
-        <input
+        <Entrada
           type="password"
           value={senha}
           onChange={(e) => setSenha(e.target.value)}
           placeholder="senha inicial (10+ caracteres)"
+          aria-label="senha inicial (10+ caracteres)"
           required
           minLength={10}
           autoComplete="new-password"
-          className="rounded border border-linha-campo px-2 py-1 text-sm"
         />
         <div className="flex items-center gap-2">
-          <select
-            value={papel}
-            onChange={(e) => setPapel(e.target.value as Papel)}
-            className="rounded border border-linha-campo px-2 py-1 text-sm"
-          >
+          <Escolha value={papel} onChange={(e) => setPapel(e.target.value as Papel)} aria-label="Papel da conta nova">
             {PAPEIS.map((p) => (
               <option key={p} value={p}>
                 {p}
               </option>
             ))}
-          </select>
-          <button
-            type="submit"
-            className="rounded bg-marca px-3 py-1 text-sm font-medium text-tinta hover:bg-marca-hover"
-          >
+          </Escolha>
+          <Botao type="submit" variante="primario">
             Criar
-          </button>
+          </Botao>
         </div>
       </div>
       {erro !== null && (
-        <p role="alert" className="mt-2 text-sm text-perigo">
+        <p role="alert" className="mt-2 rounded-lg bg-perigo-fundo px-2 py-1 text-sm text-perigo">
           {erro}
         </p>
       )}

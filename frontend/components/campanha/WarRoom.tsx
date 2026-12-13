@@ -14,7 +14,10 @@ import {
   QueMaisTravam,
   ResumoTask,
 } from "@/components/campanha/Painel";
-import { Carregando, ErroDeCarga, Vazio } from "@/components/Estados";
+import { Carregando, ErroDeCarga } from "@/components/Estados";
+import { Vazio } from "@/components/ui/Vazio";
+import { Botao } from "@/components/ui/Botao";
+import { Escolha } from "@/components/ui/Campo";
 import { listarMarcos, mensagemDoErro, verCampanha } from "@/lib/api";
 import type { Campanha, TaskDaCampanha } from "@/types/campanha";
 import type { Marco } from "@/types/task";
@@ -142,13 +145,13 @@ export function WarRoom() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-mono text-lg font-semibold tracking-widest text-tinta uppercase">War room</h2>
-          <p className="mt-0.5 text-xs text-tinta-suave">
+          <p className="mt-0.5 text-sm text-tinta-suave">
             O territorio e o trabalho do time. Quem conquista e o time: aqui nao ha placar por pessoa.
           </p>
         </div>
-        <label className="flex items-center gap-2 text-xs text-tinta-suave">
+        <label className="flex items-center gap-2 text-sm text-tinta-suave">
           Campanha
-          <select
+          <Escolha
             value={marcoId ?? ""}
             onChange={(e) => {
               setMarcoId(e.target.value === "" ? null : Number(e.target.value));
@@ -156,7 +159,6 @@ export function WarRoom() {
               // Voltar a esta campanha depois nao reacende o que ja acendeu.
               setConquista(null);
             }}
-            className="rounded border border-linha-campo bg-superficie px-2 py-1 text-xs text-tinta"
           >
             {/* A lista nativa nao herda o fundo: sem isto, texto claro no branco. */}
             <option value="" className="bg-superficie text-tinta">
@@ -173,7 +175,7 @@ export function WarRoom() {
                 {m.fechado_em !== null ? " (fechado)" : ""}
               </option>
             ))}
-          </select>
+          </Escolha>
         </label>
       </div>
 
@@ -199,16 +201,12 @@ export function WarRoom() {
         {avisos.length > 0 && (
           <div className="mt-4 rounded border border-linha bg-fundo p-3">
             <div className="flex items-baseline justify-between gap-2">
-              <h3 className="font-mono text-xs font-semibold tracking-widest text-tinta uppercase">
+              <h3 className="font-mono text-sm font-semibold tracking-widest text-tinta uppercase">
                 Desde a ultima visita
               </h3>
-              <button
-                type="button"
-                onClick={() => setConquista(null)}
-                className="text-xs text-tinta-suave underline hover:text-tinta"
-              >
+              <Botao variante="fantasma" tamanho="sm" onClick={() => setConquista(null)}>
                 Dispensar
-              </button>
+              </Botao>
             </div>
             <ul className="mt-2 space-y-1">
               {avisos.map((t) => (

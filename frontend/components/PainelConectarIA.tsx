@@ -10,7 +10,11 @@ import {
   revogarTokenMCP,
 } from "@/lib/api";
 import type { TokenMCP, TokenMCPCriado } from "@/types/task";
-import { Carregando, ErroDeCarga, Vazio } from "@/components/Estados";
+import { Carregando, ErroDeCarga } from "@/components/Estados";
+import { Vazio } from "@/components/ui/Vazio";
+import { Botao } from "@/components/ui/Botao";
+import { Entrada } from "@/components/ui/Campo";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 
 /**
  * Porta e caminho do servidor MCP remoto nesta maquina.
@@ -168,15 +172,10 @@ export function PainelConectarIA() {
       .finally(() => setOcupado(false));
   }
 
-  const campo =
-    "rounded border border-linha-campo px-2 py-1 text-xs text-tinta placeholder:text-tinta-fraca";
-  const botao =
-    "rounded border border-linha bg-superficie px-2 py-0.5 text-xs text-tinta hover:bg-superficie-2 disabled:opacity-50";
-
   return (
-    <section className="mt-4 rounded border border-linha bg-superficie p-4">
+    <section className="mt-4 rounded-xl border border-linha bg-superficie p-4">
       <h2 className="text-lg font-semibold text-tinta">Conectar sua IA</h2>
-      <p className="mt-1 text-xs text-tinta-suave">
+      <p className="mt-1 text-sm text-tinta-suave">
         Gere um token, cole o <code>.mcp.json</code> no seu cliente e a IA
         passa a trabalhar no Falange <strong>como voce</strong>: as tasks saem
         com o seu nome, e ela so alcanca o que o seu papel alcanca. Nao
@@ -184,7 +183,7 @@ export function PainelConectarIA() {
       </p>
 
       {!logado && (
-        <p className="mt-2 rounded border border-linha bg-superficie-2 p-2 text-xs text-tinta-suave">
+        <p className="mt-2 rounded-lg border border-linha bg-superficie-2 p-2 text-sm text-tinta-suave">
           Entre com a sua conta para gerar um token: ele existe para
           identificar uma pessoa, e sem login nao ha quem identificar.
         </p>
@@ -193,68 +192,59 @@ export function PainelConectarIA() {
       {logado && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <input
+            <Entrada
               value={nome}
               onChange={(e) => setNome(e.target.value)}
               placeholder="meu notebook"
               aria-label="Nome do token"
-              className={`${campo} w-44`}
+              className="w-44"
             />
-            <input
+            <Entrada
               value={dias}
               onChange={(e) => setDias(e.target.value)}
               inputMode="numeric"
               placeholder="dias (opcional)"
               aria-label="Dias de validade"
-              className={`${campo} w-32`}
+              className="w-36"
             />
-            <button
-              type="button"
-              disabled={ocupado || nome.trim().length < 2}
-              onClick={criar}
-              className="rounded bg-marca px-3 py-1 text-xs font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
-            >
+            <Botao variante="primario" disabled={nome.trim().length < 2} carregando={ocupado} onClick={criar}>
               Gerar token
-            </button>
+            </Botao>
             <span className="text-xs text-tinta-suave">
               sem prazo, vale ate voce revogar
             </span>
           </div>
 
           {erro && (
-            <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
+            <p className="mt-2 rounded-lg border border-perigo-linha bg-perigo-fundo p-2 text-sm text-perigo">
               {erro}
             </p>
           )}
 
           {recemCriado && (
-            <div className="mt-3 rounded border border-aviso bg-aviso-fundo p-3">
-              <p className="text-xs font-medium text-tinta">
+            <div className="mt-3 rounded-xl border border-aviso bg-aviso-fundo p-3">
+              <p className="text-sm font-medium text-tinta">
                 Copie agora: este token nao volta a aparecer.
               </p>
-              <p className="mt-1 text-xs text-tinta">
+              <p className="mt-1 text-sm text-tinta">
                 Perdido, o caminho e revogar e gerar outro. Nem o Falange
                 consegue mostrar de novo -- o banco guarda so o hash.
               </p>
 
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <input
+                <Entrada
                   readOnly
                   value={recemCriado.token}
                   onFocus={(e) => e.currentTarget.select()}
                   aria-label="Token de conexao"
-                  className="min-w-0 flex-1 rounded border border-aviso bg-superficie px-2 py-1 font-mono text-xs text-tinta"
+                  className="min-w-0 flex-1 font-mono"
                 />
-                <button
-                  type="button"
-                  className={botao}
-                  onClick={() => copiar(recemCriado.token, "token")}
-                >
+                <Botao tamanho="sm" onClick={() => copiar(recemCriado.token, "token")}>
                   {copiou === "token" ? "copiado" : "copiar token"}
-                </button>
+                </Botao>
               </div>
 
-              <p className="mt-3 text-xs font-medium text-tinta">
+              <p className="mt-3 text-sm font-medium text-tinta">
                 Ou cole isto direto no seu <code>.mcp.json</code>:
               </p>
               {/*
@@ -263,26 +253,24 @@ export function PainelConectarIA() {
                 nao cabe. Com scroll, a linha do `Authorization` ficava
                 cortada na borda e a pessoa nao via o que ia copiar.
               */}
-              <pre className="mt-1 max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded border border-aviso bg-superficie p-2 font-mono text-[11px] leading-relaxed text-tinta">
+              <pre className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-aviso bg-superficie p-2 font-mono break-words whitespace-pre-wrap text-xs leading-relaxed text-tinta">
                 {configuracaoMCP(recemCriado.token)}
               </pre>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  className={botao}
+                <Botao
+                  tamanho="sm"
                   onClick={() =>
                     copiar(configuracaoMCP(recemCriado.token), "config")
                   }
                 >
                   {copiou === "config" ? "copiado" : "copiar .mcp.json"}
-                </button>
-                <button
-                  type="button"
-                  className={botao}
+                </Botao>
+                <Botao
+                  tamanho="sm"
                   onClick={() => setRecemCriado(null)}
                 >
                   Ja copiei, fechar
-                </button>
+                </Botao>
               </div>
             </div>
           )}
@@ -311,64 +299,54 @@ export function PainelConectarIA() {
               {tokens.map((token) => (
                 <li
                   key={token.id}
-                  className="rounded border border-linha p-2"
+                  className="rounded-[10px] border border-linha p-3"
                 >
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium text-tinta">
+                    <span className="text-base font-medium text-tinta">
                       {token.nome}
                     </span>
-                    <code className="rounded bg-superficie-2 px-2 py-0.5 text-xs text-tinta-suave">
+                    <code className="rounded-md bg-superficie-2 px-2 py-0.5 text-xs text-tinta-suave">
                       flg_{token.prefixo}…
                     </code>
                     {token.ultimo_uso_em === null ? (
                       // Token gerado e nunca usado costuma ser o que a
                       // pessoa perdeu. Dizer isso ajuda a achar o que
                       // revogar.
-                      <span className="rounded bg-superficie-2 px-2 py-0.5 text-xs text-tinta-suave">
-                        nunca usado
-                      </span>
+                      <Etiqueta>nunca usado</Etiqueta>
                     ) : (
                       <span className="text-xs text-tinta-suave">
                         usado em {dataCurta(token.ultimo_uso_em)}
                       </span>
                     )}
                     {token.expira_em && (
-                      <span className="rounded bg-superficie-2 px-2 py-0.5 text-xs text-tinta-suave">
-                        vence {dataCurta(token.expira_em)}
-                      </span>
+                      <Etiqueta>vence {dataCurta(token.expira_em)}</Etiqueta>
                     )}
-                    <button
-                      type="button"
-                      className={`${botao} ml-auto`}
+                    <Botao
+                      tamanho="sm"
+                      className="ml-auto"
                       disabled={ocupado}
                       onClick={() => setConfirmando(token.id)}
                     >
                       Revogar
-                    </button>
+                    </Botao>
                   </div>
 
                   {confirmando === token.id && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded bg-perigo-fundo p-2 text-xs text-perigo">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-perigo-fundo p-2 text-sm text-perigo">
                       <span>
                         Revogar &quot;{token.nome}&quot;? A IA conectada por
                         ele para de responder na proxima chamada.
                       </span>
-                      <button
-                        type="button"
-                        className="rounded bg-perigo px-2 py-0.5 font-medium text-tinta-inversa hover:bg-perigo/90 disabled:opacity-50"
-                        disabled={ocupado}
-                        onClick={() => revogar(token.id)}
-                      >
+                      <Botao variante="perigo" tamanho="sm" carregando={ocupado} onClick={() => revogar(token.id)}>
                         {ocupado ? "Revogando..." : "Sim, revogar"}
-                      </button>
-                      <button
-                        type="button"
-                        className={botao}
+                      </Botao>
+                      <Botao
+                        tamanho="sm"
                         disabled={ocupado}
                         onClick={() => setConfirmando(null)}
                       >
                         Cancelar
-                      </button>
+                      </Botao>
                     </div>
                   )}
                 </li>
@@ -376,7 +354,7 @@ export function PainelConectarIA() {
             </ul>
           )}
 
-          <p className="mt-3 text-xs text-tinta-suave">
+          <p className="mt-3 text-sm text-tinta-suave">
             O token nasce amarrado ao projeto selecionado no cabecalho, e nao
             da para mover depois. Ele tambem nao amplia nada: vale o que o seu
             papel vale. Desativar ou rebaixar a sua conta revoga todos.

@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useAtualizacao } from "@/components/Atualizacao";
-import { ErroDeCarga, Vazio } from "@/components/Estados";
+import { ErroDeCarga } from "@/components/Estados";
+import { Vazio } from "@/components/ui/Vazio";
 import { useSessao } from "@/components/SessaoProvider";
 import { TaskCard } from "@/components/TaskCard";
+import { Botao } from "@/components/ui/Botao";
 import { listarTasks, mensagemDoErro } from "@/lib/api";
 import { type FiltrosTask, type Nota, STATUS, type Status, type Task } from "@/types/task";
 
@@ -187,13 +189,7 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
             </span>
           )}
         </h2>
-        <button
-          type="button"
-          onClick={onRecarregar}
-          className="rounded border border-linha bg-superficie px-3 py-1 text-sm text-tinta hover:bg-superficie-2"
-        >
-          Recarregar
-        </button>
+        <Botao onClick={onRecarregar}>Recarregar</Botao>
       </div>
 
       {resultado?.tipo === "erro" && !carregando && (
@@ -223,9 +219,9 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
           return (
             <div
               key={status}
-              className="w-[17rem] shrink-0 snap-start rounded bg-superficie-2 p-2 md:w-auto"
+              className="w-[18rem] shrink-0 snap-start rounded-xl bg-superficie-2 p-2 md:w-auto"
             >
-              <h3 className="mb-2 px-1 text-sm font-medium text-tinta">
+              <h3 className="mb-2 px-1 text-base font-semibold text-tinta">
                 {ROTULO_COLUNA[status]}
                 {/* Contagem so com dado: no erro, "(0)" diria "vazio". */}
                 {!carregando && resultado?.tipo === "ok" && (

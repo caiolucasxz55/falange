@@ -5,6 +5,8 @@ import { type FormEvent, useState } from "react";
 import { criarTask, mensagemDoErro } from "@/lib/api";
 import { AvisoMarcos, marcoDoSelect, OpcoesMarco, useMarcos } from "@/components/SeletorMarco";
 import { useSessao } from "@/components/SessaoProvider";
+import { Botao } from "@/components/ui/Botao";
+import { AreaTexto, Campo, Entrada, Escolha } from "@/components/ui/Campo";
 import {
   BLOCOS,
   type Bloco,
@@ -85,130 +87,115 @@ export function TaskForm({ onCriada }: TaskFormProps) {
     }
   }
 
-  const estiloCampo =
-    "w-full rounded border border-linha-campo bg-superficie px-3 py-2 text-sm text-tinta focus:border-marca-forte focus:outline-none";
-
   return (
-    <form onSubmit={enviar} className="space-y-4 rounded border border-linha bg-superficie p-4">
+    <form onSubmit={enviar} className="space-y-4 rounded-xl border border-linha bg-superficie p-4">
       <h2 className="text-lg font-semibold text-tinta">Nova task</h2>
 
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium text-tinta">Titulo</span>
-        <input
+      <Campo rotulo="Titulo">
+        <Entrada
           required
           maxLength={120}
           value={campos.titulo}
           onChange={(e) => atualizar("titulo", e.target.value)}
-          className={estiloCampo}
         />
-      </label>
+      </Campo>
 
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium text-tinta">Descricao</span>
-        <textarea
+      <Campo rotulo="Descricao">
+        <AreaTexto
           rows={4}
           value={campos.descricao}
           onChange={(e) => atualizar("descricao", e.target.value)}
-          className={estiloCampo}
         />
-      </label>
+      </Campo>
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-tinta">Estimativa</span>
-          <select
+        <Campo rotulo="Estimativa">
+          <Escolha
             value={campos.estimativa}
             onChange={(e) => {
               const valor = e.target.value;
               if (isEstimativa(valor)) atualizar("estimativa", valor);
             }}
-            className={estiloCampo}
           >
             {ESTIMATIVAS.map((estimativa) => (
               <option key={estimativa} value={estimativa}>
                 {estimativa}
               </option>
             ))}
-          </select>
-        </label>
+          </Escolha>
+        </Campo>
 
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-tinta">Bloco</span>
-          <select
+        <Campo rotulo="Bloco">
+          <Escolha
             value={campos.bloco}
             onChange={(e) => {
               const valor = e.target.value;
               if (isBloco(valor)) atualizar("bloco", valor);
             }}
-            className={estiloCampo}
           >
             {BLOCOS.map((bloco) => (
               <option key={bloco} value={bloco}>
                 {bloco}
               </option>
             ))}
-          </select>
-        </label>
+          </Escolha>
+        </Campo>
       </div>
 
       {podePriorizar ? (
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-tinta">
-            Prioridade
-          </span>
-          <select
+        <Campo rotulo="Prioridade">
+          <Escolha
             value={campos.prioridade}
             onChange={(e) => {
               const valor = e.target.value;
               if (isPrioridade(valor)) atualizar("prioridade", valor);
             }}
-            className={estiloCampo}
           >
             {PRIORIDADES.map((prioridade) => (
               <option key={prioridade} value={prioridade}>
                 {prioridade}
               </option>
             ))}
-          </select>
-        </label>
+          </Escolha>
+        </Campo>
       ) : (
-        <p className="text-xs text-tinta-suave">
+        <p className="text-sm text-tinta-suave">
           A task nasce com prioridade media. Mudar a fila e de admin ou
           lead.
         </p>
       )}
 
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium text-tinta">
-          Responsavel <span className="font-normal text-tinta-suave">(opcional)</span>
-        </span>
-        <input
+      <Campo
+        rotulo={
+          <>
+            Responsavel <span className="font-normal text-tinta-suave">(opcional)</span>
+          </>
+        }
+        ajuda={!podeAtribuir ? "Seu papel atribui a si mesmo ou deixa sem responsavel." : undefined}
+      >
+        <Entrada
           maxLength={80}
           value={campos.responsavel}
           onChange={(e) => atualizar("responsavel", e.target.value)}
           title={!podeAtribuir ? "Seu papel atribui a si mesmo ou deixa sem responsavel" : undefined}
-          className={estiloCampo}
         />
-        {!podeAtribuir && (
-          <span className="mt-1 block text-xs text-tinta-suave">
-            Seu papel atribui a si mesmo ou deixa sem responsavel.
-          </span>
-        )}
-      </label>
+      </Campo>
 
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium text-tinta">
-          Marco <span className="font-normal text-tinta-suave">(opcional)</span>
-        </span>
-        <select
+      <Campo
+        rotulo={
+          <>
+            Marco <span className="font-normal text-tinta-suave">(opcional)</span>
+          </>
+        }
+      >
+        <Escolha
           value={campos.marco_id ?? ""}
           onChange={(e) => atualizar("marco_id", marcoDoSelect(e.target.value))}
-          className={estiloCampo}
         >
           <OpcoesMarco marcos={marcos.marcos} valor={campos.marco_id} />
-        </select>
+        </Escolha>
         <AvisoMarcos falhou={marcos.falhou} marcos={marcos.marcos} />
-      </label>
+      </Campo>
 
       {erro && (
         <p className="rounded border border-perigo-linha bg-perigo-fundo p-2 text-sm text-perigo">{erro}</p>
@@ -219,13 +206,9 @@ export function TaskForm({ onCriada }: TaskFormProps) {
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={enviando}
-        className="w-full rounded bg-marca px-4 py-2 text-sm font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
-      >
+      <Botao type="submit" variante="primario" carregando={enviando} className="w-full">
         {enviando ? "Criando..." : "Criar task"}
-      </button>
+      </Botao>
     </form>
   );
 }

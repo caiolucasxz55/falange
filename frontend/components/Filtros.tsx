@@ -1,5 +1,7 @@
 "use client";
 
+import { Botao } from "@/components/ui/Botao";
+import { Entrada, Escolha } from "@/components/ui/Campo";
 import {
   BLOCOS,
   type FiltrosTask,
@@ -15,20 +17,16 @@ interface FiltrosProps {
 
 /** Barra de filtros. Quem filtra e o backend: isto so monta o pedido. */
 export function Filtros({ filtros, onMudar }: FiltrosProps) {
-  const estilo =
-    "rounded border border-linha-campo bg-superficie px-2 py-1 text-sm text-tinta focus:border-marca-forte focus:outline-none";
-
   const algumAtivo = Boolean(filtros.bloco || filtros.prioridade || filtros.responsavel);
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      <select
+      <Escolha
         value={filtros.bloco ?? ""}
         onChange={(e) => {
           const valor = e.target.value;
           onMudar({ ...filtros, bloco: isBloco(valor) ? valor : "" });
         }}
-        className={estilo}
         aria-label="Filtrar por bloco"
       >
         <option value="">todos os blocos</option>
@@ -37,15 +35,14 @@ export function Filtros({ filtros, onMudar }: FiltrosProps) {
             {bloco}
           </option>
         ))}
-      </select>
+      </Escolha>
 
-      <select
+      <Escolha
         value={filtros.prioridade ?? ""}
         onChange={(e) => {
           const valor = e.target.value;
           onMudar({ ...filtros, prioridade: isPrioridade(valor) ? valor : "" });
         }}
-        className={estilo}
         aria-label="Filtrar por prioridade"
       >
         <option value="">todas as prioridades</option>
@@ -54,24 +51,20 @@ export function Filtros({ filtros, onMudar }: FiltrosProps) {
             {prioridade}
           </option>
         ))}
-      </select>
+      </Escolha>
 
-      <input
+      <Entrada
         placeholder="responsavel"
         value={filtros.responsavel ?? ""}
         onChange={(e) => onMudar({ ...filtros, responsavel: e.target.value })}
-        className={`${estilo} w-40`}
+        className="w-40"
         aria-label="Filtrar por responsavel"
       />
 
       {algumAtivo && (
-        <button
-          type="button"
-          onClick={() => onMudar({})}
-          className="rounded border border-linha bg-superficie px-2 py-1 text-sm text-tinta hover:bg-superficie-2"
-        >
+        <Botao variante="secundario" onClick={() => onMudar({})}>
           Limpar
-        </button>
+        </Botao>
       )}
     </div>
   );

@@ -11,8 +11,8 @@ import type { Marco } from "@/types/task";
  * como `bloco`): dizer a entrega e transcrever, criar o marco e que e de
  * admin ou lead.
  *
- * O <select> fica em cada formulario, com o estilo de campo dele (e o
- * checar-cores le a borda ali); aqui ficam a busca e as opcoes.
+ * O campo de escolha (Escolha) fica em cada formulario, ao lado dos outros
+ * campos dele; aqui ficam a busca e as opcoes.
  */
 export function useMarcos(): { marcos: Marco[] | null; falhou: boolean } {
   // Acompanha o polling: marco criado com o formulario aberto aparece nele.
@@ -38,7 +38,7 @@ export function useMarcos(): { marcos: Marco[] | null; falhou: boolean } {
   return { marcos, falhou };
 }
 
-/** O valor do <select>: "" e "sem marco". */
+/** O valor escolhido no campo: "" e "sem marco". */
 export function marcoDoSelect(valor: string): number | null {
   return valor === "" ? null : Number(valor);
 }

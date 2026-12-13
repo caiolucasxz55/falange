@@ -6,7 +6,11 @@ import { NotaItem } from "@/components/NotaItem";
 import { listarNotas, mensagemDoErro, registrarNota } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
 import type { Nota } from "@/types/task";
-import { Carregando, ErroDeCarga, Vazio } from "@/components/Estados";
+import { Carregando, ErroDeCarga } from "@/components/Estados";
+import { Vazio } from "@/components/ui/Vazio";
+import { Botao } from "@/components/ui/Botao";
+import { AreaTexto, Entrada } from "@/components/ui/Campo";
+import { Segmentado } from "@/components/ui/Segmentado";
 
 // Mesmo padrao do Board: o resultado guarda a chave que o produziu, para
 // "carregando" ser derivado em vez de setState sincrono no efeito.
@@ -108,13 +112,9 @@ export function PainelNotas({ onMudou, recarga = 0 }: PainelNotasProps) {
   }
 
   const notas = resultado?.tipo === "ok" ? resultado.notas : [];
-  const estilo =
-    "w-full rounded border border-linha-campo bg-superficie px-3 py-2 text-sm text-tinta focus:border-marca-forte focus:outline-none";
-  const aba = (ativa: boolean) =>
-    `rounded px-2 py-0.5 text-xs ${ativa ? "bg-marca text-tinta" : "border border-linha text-tinta hover:bg-superficie-2"}`;
 
   return (
-    <section className="mt-4 rounded border border-linha bg-superficie p-4">
+    <section className="mt-4 rounded-xl border border-linha bg-superficie p-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-tinta">
           Notas
@@ -122,30 +122,23 @@ export function PainelNotas({ onMudou, recarga = 0 }: PainelNotasProps) {
             <span className="ml-2 text-sm font-normal text-tinta-suave">({notas.length})</span>
           )}
         </h2>
-        <div className="flex gap-1">
-          <button
-            type="button"
-            className={aba(!mostrarResolvidas)}
-            onClick={() => setMostrarResolvidas(false)}
-          >
-            abertas
-          </button>
-          <button
-            type="button"
-            className={aba(mostrarResolvidas)}
-            onClick={() => setMostrarResolvidas(true)}
-          >
-            resolvidas
-          </button>
-        </div>
+        <Segmentado
+          rotulo="Quais notas"
+          opcoes={[
+            { valor: "abertas", rotulo: "abertas" },
+            { valor: "resolvidas", rotulo: "resolvidas" },
+          ]}
+          valor={mostrarResolvidas ? "resolvidas" : "abertas"}
+          onMudar={(v) => setMostrarResolvidas(v === "resolvidas")}
+        />
       </div>
-      <p className="mt-1 text-xs text-tinta-suave">
+      <p className="mt-1 text-sm text-tinta-suave">
         Problema, decisao ou duvida que precisa de mais gente, sem virar task.
       </p>
 
       {podeCriar && (
       <form onSubmit={registrar} className="mt-3 space-y-2">
-        <textarea
+        <AreaTexto
           required
           rows={3}
           minLength={5}
@@ -153,39 +146,35 @@ export function PainelNotas({ onMudou, recarga = 0 }: PainelNotasProps) {
           placeholder="o que precisa ser discutido"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          className={estilo}
+          className="w-full"
           aria-label="Texto da nota"
         />
         <div className="grid grid-cols-2 gap-2">
-          <input
+          <Entrada
             maxLength={80}
             placeholder="autor (opcional)"
             value={autor}
             onChange={(e) => setAutor(e.target.value)}
-            className={estilo}
+            className="w-full"
             aria-label="Autor da nota"
           />
-          <input
+          <Entrada
             inputMode="numeric"
             placeholder="task # (opcional)"
             value={taskId}
             onChange={(e) => setTaskId(e.target.value)}
-            className={estilo}
+            className="w-full"
             aria-label="Task ligada a nota"
           />
         </div>
-        <button
-          type="submit"
-          disabled={ocupado}
-          className="w-full rounded bg-marca px-4 py-2 text-sm font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
-        >
+        <Botao type="submit" variante="primario" carregando={ocupado} className="w-full">
           {ocupado ? "Registrando..." : "Registrar nota"}
-        </button>
+        </Botao>
       </form>
       )}
 
       {erro && (
-        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
+        <p className="mt-2 rounded-lg border border-perigo-linha bg-perigo-fundo p-2 text-sm text-perigo">
           {erro}
         </p>
       )}

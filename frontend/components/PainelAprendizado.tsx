@@ -10,13 +10,17 @@ import {
 } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
 import type { ClasseCalibrada, Perfil, Preferencia } from "@/types/task";
-import { Carregando, ErroDeCarga, Vazio } from "@/components/Estados";
+import { Carregando, ErroDeCarga } from "@/components/Estados";
+import { Vazio } from "@/components/ui/Vazio";
+import { Botao } from "@/components/ui/Botao";
+import { Etiqueta, type TomEtiqueta } from "@/components/ui/Etiqueta";
 
-const ESTILO_VEREDITO: Record<ClasseCalibrada["veredito"], string> = {
-  coerente: "bg-superficie-2 text-tinta",
-  superestimada: "bg-aviso text-tinta",
-  subestimada: "bg-aviso text-tinta",
-  sem_dados: "bg-superficie-2 text-tinta-suave",
+// Fora da faixa e o que pede atencao: so ele leva cor.
+const TOM_VEREDITO: Record<ClasseCalibrada["veredito"], TomEtiqueta> = {
+  coerente: "neutro",
+  superestimada: "aviso",
+  subestimada: "aviso",
+  sem_dados: "neutro",
 };
 
 type Resultado =
@@ -69,18 +73,15 @@ export function PainelAprendizado() {
     ([, dados]) => dados.n > 0,
   );
 
-  const botao =
-    "rounded border border-linha px-2 py-0.5 text-xs text-tinta hover:bg-superficie-2 disabled:opacity-50";
-
   return (
-    <section className="mt-4 rounded border border-linha bg-superficie p-4">
+    <section className="mt-4 rounded-xl border border-linha bg-superficie p-4">
       <h2 className="text-lg font-semibold text-tinta">O que o Falange aprendeu</h2>
-      <p className="mt-1 text-xs text-tinta-suave">
+      <p className="mt-1 text-sm text-tinta-suave">
         Sai das escolhas do time, nao de palpite da IA.
       </p>
 
       {erro && (
-        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
+        <p className="mt-2 rounded-lg border border-perigo-linha bg-perigo-fundo p-2 text-sm text-perigo">
           {erro}
         </p>
       )}
@@ -96,30 +97,28 @@ export function PainelAprendizado() {
         />
       )}
 
-      <h3 className="mt-3 text-xs font-medium text-tinta">Estimativas</h3>
+      <h3 className="mt-4 text-sm font-semibold text-tinta">Estimativas</h3>
       {classes.length === 0 ? (
-        <p className="mt-1 text-xs text-tinta-suave">
+        <p className="mt-1 text-sm text-tinta-suave">
           Ainda sem task concluida com os dois marcos de tempo.
         </p>
       ) : (
         <ul className="mt-1 flex flex-wrap gap-1.5">
           {classes.map(([classe, dados]) => (
-            <li
-              key={classe}
-              className={`rounded px-2 py-0.5 text-xs ${ESTILO_VEREDITO[dados.veredito]}`}
-              title={`mediana ${dados.mediana_dias} dias`}
-            >
-              {classe}: {dados.veredito} (n={dados.n})
+            <li key={classe}>
+              <Etiqueta tom={TOM_VEREDITO[dados.veredito]} title={`mediana ${dados.mediana_dias} dias`}>
+                {classe}: {dados.veredito} (n={dados.n})
+              </Etiqueta>
             </li>
           ))}
         </ul>
       )}
 
-      <h3 className="mt-3 text-xs font-medium text-tinta">Correcoes mais comuns</h3>
+      <h3 className="mt-4 text-sm font-semibold text-tinta">Correcoes mais comuns</h3>
       {perfil && perfil.ajustes_comuns.length > 0 ? (
         <ul className="mt-1 space-y-1">
           {perfil.ajustes_comuns.map((frase) => (
-            <li key={frase} className="text-xs text-tinta-suave">
+            <li key={frase} className="text-sm text-tinta-suave">
               {frase}
             </li>
           ))}
@@ -133,36 +132,26 @@ export function PainelAprendizado() {
 
       {inferidas.length > 0 && (
         <>
-          <h3 className="mt-3 text-xs font-medium text-tinta">
+          <h3 className="mt-4 text-sm font-semibold text-tinta">
             Padroes aguardando confirmacao
           </h3>
           <ul className="mt-1 space-y-2">
             {inferidas.map((preferencia) => (
               <li
                 key={preferencia.id}
-                className="rounded border border-aviso bg-aviso-fundo p-2"
+                className="rounded-[10px] border border-aviso bg-aviso-fundo p-3"
               >
-                <p className="text-xs text-tinta">{preferencia.descricao}</p>
-                <div className="mt-1.5 flex gap-1.5">
+                <p className="text-sm text-tinta">{preferencia.descricao}</p>
+                <div className="mt-2 flex gap-1.5">
                   {podeAtivar && (
-                    <button
-                      type="button"
-                      disabled={ocupado}
-                      onClick={() => alternar(preferencia.id, true)}
-                      className="rounded bg-marca px-2 py-0.5 text-xs font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
-                    >
+                    <Botao variante="primario" tamanho="sm" disabled={ocupado} onClick={() => alternar(preferencia.id, true)}>
                       Confirmar
-                    </button>
+                    </Botao>
                   )}
                   {podeMexer && (
-                  <button
-                    type="button"
-                    disabled={ocupado}
-                    onClick={() => alternar(preferencia.id, false)}
-                    className={botao}
-                  >
-                    Descartar
-                  </button>
+                    <Botao tamanho="sm" disabled={ocupado} onClick={() => alternar(preferencia.id, false)}>
+                      Descartar
+                    </Botao>
                   )}
                 </div>
               </li>
@@ -171,7 +160,7 @@ export function PainelAprendizado() {
         </>
       )}
 
-      <h3 className="mt-3 text-xs font-medium text-tinta">Preferencias ativas</h3>
+      <h3 className="mt-4 text-sm font-semibold text-tinta">Preferencias ativas</h3>
       {ativas.length === 0 ? (
         <Vazio className="mt-1">
           Nenhuma ainda. Uma preferencia nasce de um padrao do time confirmado
@@ -182,21 +171,16 @@ export function PainelAprendizado() {
           {ativas.map((preferencia) => (
             <li
               key={preferencia.id}
-              className="flex items-center gap-2 rounded border border-linha p-2"
+              className="flex items-center gap-2 rounded-[10px] border border-linha p-2 pl-3"
             >
-              <span className="min-w-0 text-xs text-tinta">
+              <span className="min-w-0 text-sm text-tinta">
                 {preferencia.descricao}
               </span>
               <span className="text-xs text-tinta-suave">{preferencia.origem}</span>
               {podeMexer && (
-                <button
-                  type="button"
-                  disabled={ocupado}
-                  onClick={() => alternar(preferencia.id, false)}
-                  className={`ml-auto shrink-0 ${botao}`}
-                >
+                <Botao tamanho="sm" className="ml-auto" disabled={ocupado} onClick={() => alternar(preferencia.id, false)}>
                   Desativar
-                </button>
+                </Botao>
               )}
             </li>
           ))}

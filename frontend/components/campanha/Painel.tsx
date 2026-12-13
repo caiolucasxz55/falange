@@ -5,21 +5,22 @@ import { useEffect, useRef } from "react";
 
 import { COR_REGIAO, EXPLICA_ESTADO, NOME_REGIAO, ROTULO_ESTADO } from "@/components/campanha/estilos";
 import { DesenhoHex } from "@/components/campanha/Hexagonos";
-import { Vazio } from "@/components/Estados";
+import { Vazio } from "@/components/ui/Vazio";
 import { Check } from "@/components/icones";
+import { BotaoIcone } from "@/components/ui/BotaoIcone";
 import { type Campanha, ESTADOS_HEXAGONO, type TaskDaCampanha } from "@/types/campanha";
 import type { VereditoMarco } from "@/types/task";
 
 /** Titulo de bloco do painel: Geist Mono, caixa alta, como as regioes. */
 function Titulo({ children }: { children: string }) {
-  return <h3 className="font-mono text-xs font-semibold tracking-widest text-tinta-suave uppercase">{children}</h3>;
+  return <h3 className="font-mono text-sm font-semibold tracking-widest text-tinta-suave uppercase">{children}</h3>;
 }
 
 /** Os cinco estados, cada um com o desenho e o nome escrito. */
 export function Legenda() {
   return (
     <section aria-labelledby="legenda-titulo">
-      <h3 id="legenda-titulo" className="font-mono text-xs font-semibold tracking-widest text-tinta-suave uppercase">
+      <h3 id="legenda-titulo" className="font-mono text-sm font-semibold tracking-widest text-tinta-suave uppercase">
         Legenda
       </h3>
       <ul className="mt-2 space-y-1.5">
@@ -100,7 +101,7 @@ export function PrevisaoDoMarco({ campanha }: { campanha: Campanha }) {
   return (
     <section>
       <Titulo>Previsao do marco</Titulo>
-      <p className="mt-2 text-xs text-tinta">
+      <p className="mt-2 text-sm text-tinta">
         <span className={`mr-1.5 rounded border border-linha px-1.5 py-0.5 font-medium ${ESTILO_VEREDITO[previsao.veredito]}`}>
           {ROTULO_VEREDITO[previsao.veredito]}
         </span>
@@ -121,7 +122,7 @@ export function FrentesParadas({ campanha }: { campanha: Campanha }) {
       {paradas.length === 0 ? (
         <Vazio>Nenhuma task em combate ha mais de {campanha.dias_parada} dias.</Vazio>
       ) : (
-        <ul className="mt-2 space-y-1 text-xs">
+        <ul className="mt-2 space-y-1 text-sm">
           {paradas.map((f) => (
             <li key={f.task_id} className="text-tinta">
               <span className="text-tinta-suave">#{f.task_id}</span> {f.titulo}
@@ -146,7 +147,7 @@ export function QueMaisTravam({ campanha }: { campanha: Campanha }) {
       {lista.length === 0 ? (
         <Vazio>Nenhuma task travando outra.</Vazio>
       ) : (
-        <ul className="mt-2 space-y-1 text-xs">
+        <ul className="mt-2 space-y-1 text-sm">
           {lista.map((t) => (
             <li key={t.task_id} className="text-tinta">
               <span className="text-tinta-suave">#{t.task_id}</span> {t.titulo}
@@ -183,14 +184,11 @@ export function ResumoTask({
           <span className="mr-1 text-tinta-suave">#{task.id}</span>
           {task.titulo}
         </h3>
-        <button
-          type="button"
-          onClick={onFechar}
-          className="shrink-0 rounded px-1.5 text-sm text-tinta-suave hover:text-tinta"
-          aria-label="Fechar resumo"
-        >
-          &times;
-        </button>
+        <BotaoIcone rotulo="Fechar resumo" onClick={onFechar} className="-mt-2 -mr-2">
+          <span aria-hidden className="text-lg leading-none">
+            &times;
+          </span>
+        </BotaoIcone>
       </div>
       <p className="mt-1 text-xs text-tinta-suave">
         {NOME_REGIAO[task.bloco]} - {task.estimativa} - {ROTULO_ESTADO[task.estado]}
@@ -198,7 +196,7 @@ export function ResumoTask({
       {task.criterios.length > 0 ? (
         <ul className="mt-2 space-y-1">
           {task.criterios.map((c, i) => (
-            <li key={i} className="flex items-start gap-1.5 text-xs text-tinta">
+            <li key={i} className="flex items-start gap-1.5 text-sm text-tinta">
               <span className={`mt-0.5 shrink-0 ${c.provado ? "text-sucesso" : "text-tinta-suave"}`} aria-hidden>
                 {c.provado ? <Check tamanho={12} /> : "-"}
               </span>
@@ -212,7 +210,7 @@ export function ResumoTask({
       ) : (
         <Vazio>Sem criterio escrito.</Vazio>
       )}
-      <Link href={`/#task-${task.id}`} className="mt-3 inline-block text-xs font-medium text-tinta underline hover:no-underline">
+      <Link href={`/#task-${task.id}`} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-tinta underline hover:no-underline sm:min-h-[38px]">
         Ver o card no board
       </Link>
     </section>

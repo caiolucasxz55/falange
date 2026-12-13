@@ -7,6 +7,9 @@ import { AcoesRapidas } from "@/components/AcoesRapidas";
 import { Navegacao } from "@/components/Navegacao";
 import { SeletorProjeto } from "@/components/SeletorProjeto";
 import { useSessao } from "@/components/SessaoProvider";
+import { Botao } from "@/components/ui/Botao";
+import { Entrada } from "@/components/ui/Campo";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 import type { Papel } from "@/types/task";
 
 const ROTULO_PAPEL: Record<Papel, string> = {
@@ -60,19 +63,13 @@ export function Cabecalho({ onEntrar }: CabecalhoProps) {
         <div className="flex flex-col items-end gap-1 text-sm">
           {eu.sem_login ? (
             <>
-              <span className="rounded bg-aviso px-2 py-1 text-xs font-medium text-tinta">
-                sem login
-              </span>
+              <Etiqueta tom="aviso">sem login</Etiqueta>
               <span className="text-xs text-tinta-suave">
                 tratado como admin (EXIGIR_LOGIN=false)
               </span>
-              <button
-                type="button"
-                onClick={onEntrar}
-                className="mt-1 text-xs text-tinta-suave underline hover:text-tinta"
-              >
+              <Botao variante="fantasma" tamanho="sm" onClick={onEntrar}>
                 entrar com uma conta
-              </button>
+              </Botao>
             </>
           ) : (
             <>
@@ -80,21 +77,13 @@ export function Cabecalho({ onEntrar }: CabecalhoProps) {
               <span className="text-xs text-tinta-suave">
                 {eu.papel ? `${ROTULO_PAPEL[eu.papel]} - ${RESUMO_PAPEL[eu.papel]}` : ""}
               </span>
-              <div className="mt-1 flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setTrocando((v) => !v)}
-                  className="text-xs text-tinta-suave underline hover:text-tinta"
-                >
+              <div className="flex gap-1">
+                <Botao variante="fantasma" tamanho="sm" aria-expanded={trocando} onClick={() => setTrocando((v) => !v)}>
                   {trocando ? "cancelar" : "trocar senha"}
-                </button>
-                <button
-                  type="button"
-                  onClick={encerrar}
-                  className="text-xs text-tinta-suave underline hover:text-tinta"
-                >
+                </Botao>
+                <Botao variante="fantasma" tamanho="sm" onClick={encerrar}>
                   sair
-                </button>
+                </Botao>
               </div>
             </>
           )}
@@ -134,40 +123,37 @@ function TrocaDeSenha({ onPronto }: { onPronto: () => void }) {
   return (
     <form
       onSubmit={submeter}
-      className="w-full rounded border border-linha bg-superficie-2 p-3"
+      className="w-full rounded-xl border border-linha bg-superficie-2 p-3"
     >
-      <p className="mb-2 text-xs text-tinta-suave">
+      <p className="mb-2 text-sm text-tinta-suave">
         Trocar a senha encerra todas as sessoes, inclusive esta.
       </p>
       <div className="flex flex-wrap items-end gap-2">
-        <input
+        <Entrada
           type="password"
           value={atual}
           onChange={(e) => setAtual(e.target.value)}
           placeholder="senha atual"
+          aria-label="senha atual"
           required
           autoComplete="current-password"
-          className="rounded border border-linha-campo px-2 py-1 text-sm"
         />
-        <input
+        <Entrada
           type="password"
           value={nova}
           onChange={(e) => setNova(e.target.value)}
           placeholder="senha nova"
+          aria-label="senha nova"
           required
           minLength={10}
           autoComplete="new-password"
-          className="rounded border border-linha-campo px-2 py-1 text-sm"
         />
-        <button
-          type="submit"
-          className="rounded bg-marca px-3 py-1 text-sm font-medium text-tinta hover:bg-marca-hover"
-        >
+        <Botao type="submit" variante="primario">
           Trocar
-        </button>
+        </Botao>
       </div>
       {erro !== null && (
-        <p role="alert" className="mt-2 text-sm text-perigo">
+        <p role="alert" className="mt-2 rounded-lg bg-perigo-fundo px-2 py-1 text-sm text-perigo">
           {erro}
         </p>
       )}

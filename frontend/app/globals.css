@@ -7,7 +7,7 @@
  * (bg-superficie, text-tinta, border-linha, bg-marca...). Um modo ou um tema
  * sobrescreve as MESMAS variaveis num seletor; nada de dark: espalhado.
  *
- * `npm run checar-cores` le este arquivo: os pares de texto x fundo de cada
+ * `npm run checar-ui` le este arquivo: os pares de texto x fundo de cada
  * modo sao calculados a partir daqui. Cor derivada usa color-mix em srgb,
  * que o checador sabe resolver; nao invente hex novo para derivar.
  */
@@ -66,6 +66,13 @@
   --aviso-fundo: color-mix(in srgb, var(--brasa-4) 15%, var(--superficie));
 
   --anel: var(--marca-forte);
+  /* Texto sobre cor forte, para servir nos dois modos (os componentes de
+     components/ui/ sao medidos em ambos). Sobre a brasa (marca, prioridade,
+     aviso): a tinta no claro. Sobre o sucesso: o branco no claro. No war
+     room, onde a tinta e clara e o sucesso tambem, os dois viram o fundo.
+     Aliases: nenhum hex novo. */
+  --sobre-brasa: var(--tinta);
+  --sobre-sucesso: var(--tinta-inversa);
   /* Borda de controle: input, select, textarea e a caixa de criterio do
      card, que diz "ainda sem prova" so pelo contorno. A `linha` (1.2) some
      contra a superficie; controle precisa de 3.0 (WCAG 1.4.11). Reusa a
@@ -82,11 +89,29 @@
   --tinta: #f5e9e2;
   --tinta-suave: #b8a59b;
   --sucesso: #4fb3a0;
+  --sobre-brasa: var(--fundo);
+  --sobre-sucesso: var(--fundo);
 }
 
 @theme inline {
   /* Geist Mono (next/font no layout): nomes de regiao do war room. */
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Escala de texto (docs/ux.md, "Tipografia"). Nada abaixo de 13px: o
+     text-xs do Tailwind (12px) vira o metadado de 13. text-sm e o
+     secundario (14), text-base o corpo e os controles (15), text-lg o
+     titulo da pagina (20) e text-xl o de secao e do painel de detalhe (22).
+     O checar-ui reprova text-[Npx] abaixo de 13. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.875rem;
 
   /* Sem a paleta padrao: cor crua do Tailwind nao gera CSS nenhum. */
   --color-*: initial;
@@ -109,6 +134,8 @@
   --color-marca: var(--marca);
   --color-marca-hover: var(--marca-hover);
   --color-marca-forte: var(--marca-forte);
+  --color-sobre-brasa: var(--sobre-brasa);
+  --color-sobre-sucesso: var(--sobre-sucesso);
 
   --color-prioridade-alta: var(--prioridade-alta);
   --color-prioridade-media: var(--prioridade-media);
@@ -132,6 +159,9 @@
 body {
   background: var(--fundo);
   color: var(--tinta);
+  /* Corpo de 15px; o que nao diz tamanho herda daqui. */
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
 }
 
 /* Foco visivel em todo elemento interativo. Fora de @layer de proposito:
@@ -156,7 +186,7 @@ body {
  * Textura da pedra (bloqueada; a fortaleza do war room usa a mesma). Uma
  * listra e a propria `pedra`, a outra puxa para a `superficie`: as duas
  * ficam do lado oposto da `tinta`, entao o texto por cima tem pelo menos o
- * contraste que o checar-cores mede contra `bg-pedra`. Use junto com
+ * contraste que o checar-ui mede contra `bg-pedra`. Use junto com
  * `bg-pedra` (que vale onde a imagem nao pinta).
  */
 .pedra-listrada {

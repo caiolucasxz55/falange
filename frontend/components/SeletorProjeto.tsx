@@ -10,6 +10,8 @@ import {
 } from "@/lib/api";
 import { lembrarProjeto } from "@/lib/projeto";
 import { useSessao } from "@/components/SessaoProvider";
+import { Botao } from "@/components/ui/Botao";
+import { Entrada, Escolha } from "@/components/ui/Campo";
 import type { Projeto, ProjetoAtual } from "@/types/task";
 
 /**
@@ -65,25 +67,16 @@ export function SeletorProjeto() {
     <div className="flex flex-col items-start gap-1">
       {podeGerir && projetos !== null ? (
         <div className="flex items-center gap-2">
-          <select
-            value={atual.projeto.slug}
-            onChange={(e) => trocar(e.target.value)}
-            aria-label="Projeto"
-            className="rounded border border-linha-campo px-2 py-1 text-sm text-tinta"
-          >
+          <Escolha value={atual.projeto.slug} onChange={(e) => trocar(e.target.value)} aria-label="Projeto">
             {projetos.map((p) => (
               <option key={p.id} value={p.slug}>
                 {p.nome}
               </option>
             ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => setCriando((v) => !v)}
-            className="text-xs text-tinta-suave underline hover:text-tinta"
-          >
+          </Escolha>
+          <Botao variante="fantasma" tamanho="sm" aria-expanded={criando} onClick={() => setCriando((v) => !v)}>
             {criando ? "cancelar" : "novo projeto"}
-          </button>
+          </Botao>
         </div>
       ) : (
         <span className="text-sm text-tinta">
@@ -92,7 +85,7 @@ export function SeletorProjeto() {
       )}
 
       {erro !== null && (
-        <p role="alert" className="text-xs text-perigo">
+        <p role="alert" className="rounded-lg bg-perigo-fundo px-2 py-1 text-sm text-perigo">
           {erro}
         </p>
       )}
@@ -130,15 +123,15 @@ function Novo({
 
   return (
     <form onSubmit={submeter} className="flex flex-wrap items-center gap-2">
-      <input
+      <Entrada
         value={nome}
         onChange={(e) => setNome(e.target.value)}
         placeholder="nome"
+        aria-label="nome"
         required
         minLength={2}
-        className="rounded border border-linha-campo px-2 py-1 text-sm"
       />
-      <input
+      <Entrada
         value={slug}
         onChange={(e) => setSlug(e.target.value)}
         placeholder="slug (ex.: falange)"
@@ -146,14 +139,11 @@ function Novo({
         minLength={2}
         pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?"
         title="minusculas, digitos e hifen; sem hifen nas pontas"
-        className="rounded border border-linha-campo px-2 py-1 text-sm"
+        aria-label="slug (ex.: falange)"
       />
-      <button
-        type="submit"
-        className="rounded bg-marca px-3 py-1 text-sm font-medium text-tinta hover:bg-marca-hover"
-      >
+      <Botao type="submit" variante="primario">
         Criar
-      </button>
+      </Botao>
     </form>
   );
 }

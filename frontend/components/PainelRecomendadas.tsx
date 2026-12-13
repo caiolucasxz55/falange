@@ -11,6 +11,8 @@ import {
 import type { Alerta, Configuracao, Priorizacao } from "@/types/task";
 import { Carregando, ErroDeCarga } from "@/components/Estados";
 import { useSessao } from "@/components/SessaoProvider";
+import { Caixa } from "@/components/ui/Campo";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 
 // Cor por tipo de alerta: inversao e o que mais pede acao.
 const ESTILO_ALERTA: Record<Alerta["tipo"], string> = {
@@ -93,31 +95,27 @@ export function PainelRecomendadas({ versao }: PainelRecomendadasProps) {
   const dados = resultado?.tipo === "ok" ? resultado.dados : null;
 
   return (
-    <section className="mb-4 rounded border border-linha bg-superficie p-4">
+    <section className="mb-4 rounded-xl border border-linha bg-superficie p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-tinta">Proximas recomendadas</h2>
         {config && !podeConfigurar && (
-          <p className="text-xs text-tinta-suave">
+          <p className="text-sm text-tinta-suave">
             {config.perguntas_ativas
               ? "a IA pergunta antes de decidir"
               : "a IA decide sozinha e diz o que escolheu"}
           </p>
         )}
         {config && podeConfigurar && (
-          <label className="flex items-center gap-2 text-xs text-tinta-suave">
-            <input
-              type="checkbox"
-              checked={config.perguntas_ativas}
-              onChange={(e) => alternarPerguntas(e.target.checked)}
-              className="h-3.5 w-3.5"
-            />
-            a IA pergunta antes de decidir
-          </label>
+          <Caixa
+            rotulo="a IA pergunta antes de decidir"
+            checked={config.perguntas_ativas}
+            onChange={(e) => alternarPerguntas(e.target.checked)}
+          />
         )}
       </div>
 
       {erroConfig && (
-        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
+        <p className="mt-2 rounded-lg border border-perigo-linha bg-perigo-fundo p-2 text-sm text-perigo">
           {erroConfig}
         </p>
       )}
@@ -137,7 +135,7 @@ export function PainelRecomendadas({ versao }: PainelRecomendadasProps) {
       {dados?.avisos.map((aviso) => (
         <p
           key={aviso}
-          className="mt-2 rounded border border-aviso bg-aviso-fundo p-2 text-xs text-tinta"
+          className="mt-2 rounded-lg border border-aviso bg-aviso-fundo p-2 text-sm text-tinta"
         >
           {aviso}
         </p>
@@ -148,10 +146,10 @@ export function PainelRecomendadas({ versao }: PainelRecomendadasProps) {
           {dados.sugestoes.map((sugestao, posicao) => (
             <li
               key={sugestao.id}
-              className="rounded border border-linha p-2 text-sm"
+              className="rounded-[10px] border border-linha p-3 text-base"
             >
               <div className="flex items-start gap-2">
-                <span className="mt-0.5 text-xs font-medium text-tinta-suave">
+                <span className="mt-0.5 text-sm font-medium text-tinta-suave">
                   {posicao + 1}
                 </span>
                 <div className="min-w-0">
@@ -159,13 +157,11 @@ export function PainelRecomendadas({ versao }: PainelRecomendadasProps) {
                     <span className="mr-1 text-tinta-suave">#{sugestao.id}</span>
                     {sugestao.titulo}
                   </p>
-                  <p className="mt-0.5 text-xs text-tinta-suave">
+                  <p className="mt-0.5 text-sm text-tinta-suave">
                     {sugestao.motivos.join(" · ")}
                   </p>
                 </div>
-                <span className="ml-auto shrink-0 rounded bg-superficie-2 px-2 py-0.5 text-xs text-tinta-suave">
-                  {sugestao.score}
-                </span>
+                <Etiqueta className="ml-auto shrink-0">{sugestao.score}</Etiqueta>
               </div>
             </li>
           ))}
@@ -173,7 +169,7 @@ export function PainelRecomendadas({ versao }: PainelRecomendadasProps) {
       )}
 
       {dados && dados.sugestoes.length === 0 && (
-        <p className="mt-3 text-xs text-tinta-suave">
+        <p className="mt-3 text-sm text-tinta-suave">
           Nenhuma task livre: o que resta esta bloqueado ou concluido.
         </p>
       )}
@@ -183,7 +179,7 @@ export function PainelRecomendadas({ versao }: PainelRecomendadasProps) {
           {dados.alertas.map((alerta, indice) => (
             <li
               key={`${alerta.tipo}-${alerta.task_id ?? indice}`}
-              className={`rounded border p-2 text-xs ${ESTILO_ALERTA[alerta.tipo]}`}
+              className={`rounded-lg border p-2 text-sm ${ESTILO_ALERTA[alerta.tipo]}`}
             >
               <span className="font-medium">{alerta.tipo}</span> · {alerta.mensagem}
             </li>

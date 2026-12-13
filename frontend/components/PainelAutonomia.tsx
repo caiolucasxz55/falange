@@ -6,6 +6,8 @@ import { definirAutonomia, mensagemDoErro, verAutonomia } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
 import type { Autonomia, NivelAutonomia } from "@/types/task";
 import { Carregando, ErroDeCarga } from "@/components/Estados";
+import { Botao } from "@/components/ui/Botao";
+import { Etiqueta, type TomEtiqueta } from "@/components/ui/Etiqueta";
 
 const ROTULO_NIVEL: Record<NivelAutonomia, string> = {
   perguntar: "pergunta sempre",
@@ -13,10 +15,11 @@ const ROTULO_NIVEL: Record<NivelAutonomia, string> = {
   automatico: "automatico",
 };
 
-const ESTILO_NIVEL: Record<NivelAutonomia, string> = {
-  perguntar: "bg-superficie-2 text-tinta",
-  confirmar_em_lote: "bg-linha text-tinta",
-  automatico: "bg-aviso text-tinta",
+// O nivel que age sem perguntar e o que leva cor; os outros dizem pelo nome.
+const TOM_NIVEL: Record<NivelAutonomia, TomEtiqueta> = {
+  perguntar: "neutro",
+  confirmar_em_lote: "neutro",
+  automatico: "aviso",
 };
 
 const ROTULO_ACAO: Record<string, string> = {
@@ -71,22 +74,22 @@ export function PainelAutonomia() {
   const dados = resultado?.tipo === "ok" ? resultado.dados : null;
 
   return (
-    <section className="mt-4 rounded border border-linha bg-superficie p-4">
+    <section className="mt-4 rounded-xl border border-linha bg-superficie p-4">
       <h2 className="text-lg font-semibold text-tinta">Autonomia da IA</h2>
-      <p className="mt-1 text-xs text-tinta-suave">
+      <p className="mt-1 text-sm text-tinta-suave">
         Promover e de admin ou lead: a API recusa promocao vinda da IA,
         entao ela pode pedir, mas quem sobe a confianca e uma pessoa.
         Rebaixar qualquer um faz, inclusive ela. Apagar task ou nota nunca
         entra aqui.
       </p>
       {!podePromover && (
-        <p className="mt-1 text-xs text-tinta-suave">
+        <p className="mt-1 text-sm text-tinta-suave">
           Seu papel nao promove; voce ve o nivel e pode rebaixar.
         </p>
       )}
 
       {erro && (
-        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
+        <p className="mt-2 rounded-lg border border-perigo-linha bg-perigo-fundo p-2 text-sm text-perigo">
           {erro}
         </p>
       )}
@@ -108,38 +111,30 @@ export function PainelAutonomia() {
             const indice = dados.niveis.indexOf(estado.nivel);
             const abaixo = indice > 0 ? dados.niveis[indice - 1] : null;
             return (
-              <li key={acao} className="rounded border border-linha p-2">
+              <li key={acao} className="rounded-[10px] border border-linha p-3">
                 <div className="flex flex-wrap items-center gap-2 [&>button:first-of-type]:ml-auto">
-                  <span className="text-xs font-medium text-tinta">
+                  <span className="text-base font-medium text-tinta">
                     {ROTULO_ACAO[acao] ?? acao}
                   </span>
-                  <span
-                    className={`rounded px-2 py-0.5 text-xs ${ESTILO_NIVEL[estado.nivel]}`}
-                  >
-                    {ROTULO_NIVEL[estado.nivel]}
-                  </span>
+                  <Etiqueta tom={TOM_NIVEL[estado.nivel]}>{ROTULO_NIVEL[estado.nivel]}</Etiqueta>
                   {podePromover && estado.pode && estado.proximo_nivel && (
-                    <button
-                      type="button"
+                    <Botao
+                      variante="primario"
+                      tamanho="sm"
+                      className="ml-auto"
                       disabled={ocupado}
                       onClick={() => mudar(acao, estado.proximo_nivel!)}
-                      className="ml-auto rounded bg-marca px-2 py-0.5 text-xs font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
                     >
                       Promover para {ROTULO_NIVEL[estado.proximo_nivel]}
-                    </button>
+                    </Botao>
                   )}
                   {podeRebaixar && abaixo && (
-                    <button
-                      type="button"
-                      disabled={ocupado}
-                      onClick={() => mudar(acao, abaixo)}
-                      className="rounded border border-linha px-2 py-0.5 text-xs text-tinta hover:bg-superficie-2 disabled:opacity-50"
-                    >
+                    <Botao tamanho="sm" disabled={ocupado} onClick={() => mudar(acao, abaixo)}>
                       Rebaixar para {ROTULO_NIVEL[abaixo]}
-                    </button>
+                    </Botao>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-tinta-suave">
+                <p className="mt-1 text-sm text-tinta-suave">
                   {estado.pode ? `pode subir: ${estado.motivo}` : estado.motivo}
                 </p>
               </li>

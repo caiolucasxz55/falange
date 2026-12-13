@@ -3,10 +3,12 @@
 import { useRef, useState } from "react";
 
 import { useAtualizacao } from "@/components/Atualizacao";
-import { Gaveta } from "@/components/Gaveta";
+import { Gaveta } from "@/components/ui/Gaveta";
 import { PainelNotas } from "@/components/PainelNotas";
 import { useSessao } from "@/components/SessaoProvider";
 import { TaskForm } from "@/components/TaskForm";
+import { Botao } from "@/components/ui/Botao";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 
 type Aberta = "notas" | "nova-task" | null;
 
@@ -36,37 +38,34 @@ export function AcoesRapidas() {
 
   return (
     <div className="flex items-center gap-2 text-sm">
-      <button
+      <Botao
         ref={botaoNotas}
-        type="button"
         onClick={() => {
           setAberturasNotas((n) => n + 1);
           setAberta("notas");
         }}
         aria-haspopup="dialog"
-        className="rounded border border-linha-campo px-3 py-1 text-tinta hover:bg-superficie-2"
       >
         Notas{" "}
         {abertas !== null && (
-          <span className="ml-1.5 rounded bg-superficie-2 px-1.5 text-xs text-tinta">
+          <Etiqueta className="ml-0.5">
             {abertas}
             <span className="sr-only"> abertas</span>
-          </span>
+          </Etiqueta>
         )}
-      </button>
+      </Botao>
       {cria && (
-        <button
+        <Botao
           ref={botaoNovaTask}
-          type="button"
+          variante="primario"
           onClick={() => {
             setCriada(null);
             setAberta("nova-task");
           }}
           aria-haspopup="dialog"
-          className="rounded bg-marca px-3 py-1 font-medium text-tinta hover:bg-marca-hover"
         >
           Nova task
-        </button>
+        </Botao>
       )}
       <span role="status" className="text-tinta-suave">
         {criada !== null && `Task #${criada} criada.`}

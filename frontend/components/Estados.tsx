@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
-
 import { Alerta } from "@/components/icones";
+import { Botao } from "@/components/ui/Botao";
 
 /**
  * Busca que falhou: a mensagem e o que fazer. Sem o botao, a unica saida era
@@ -19,24 +18,15 @@ export function ErroDeCarga({
   return (
     <div
       role="alert"
-      className={`flex items-start gap-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo ${className}`}
+      className={`flex flex-wrap items-center gap-2 rounded-lg border border-perigo-linha bg-perigo-fundo py-1 pr-1 pl-3 text-sm text-perigo ${className}`}
     >
-      <Alerta className="mt-0.5 shrink-0" tamanho={14} />
+      <Alerta className="shrink-0" tamanho={16} />
       <p className="min-w-0 flex-1">{mensagem}</p>
-      <button
-        type="button"
-        onClick={onTentar}
-        className="shrink-0 font-medium underline hover:no-underline"
-      >
+      <Botao variante="secundario" tamanho="sm" onClick={onTentar}>
         tentar de novo
-      </button>
+      </Botao>
     </div>
   );
-}
-
-/** Lista vazia: o que falta e como chegar la, nao so "nada aqui". */
-export function Vazio({ children, className = "mt-2" }: { children: ReactNode; className?: string }) {
-  return <p className={`text-xs text-tinta-suave ${className}`}>{children}</p>;
 }
 
 /**
@@ -45,7 +35,7 @@ export function Vazio({ children, className = "mt-2" }: { children: ReactNode; c
  */
 export function Carregando({ className = "mt-2" }: { className?: string }) {
   return (
-    <p role="status" className={`text-xs text-tinta-suave ${className}`}>
+    <p role="status" className={`text-sm text-tinta-suave ${className}`}>
       Carregando...
     </p>
   );

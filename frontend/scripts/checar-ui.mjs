@@ -1,4 +1,5 @@
-// Guarda das cores do Falange (docs/visual.md, Etapa 1). Node puro.
+// Guarda da interface do Falange (docs/visual.md, Etapa 1, e docs/ux.md,
+// "Verificacao automatica"). Node puro.
 //
 // 1. Falha se algum .ts/.tsx de app/, components/ ou lib/ usa cor crua do
 //    Tailwind (gray-500, red-50, white...) ou cor literal (hex, rgb(), hsl()).
@@ -13,7 +14,18 @@
 //   - de PARES_DECLARADOS, para o que o uso nao mostra (modo war room antes
 //     da tela dele, anel de foco).
 //
-// Uso: node scripts/checar-cores.mjs [--verboso]
+// 3. Regras de interface (docs/ux.md):
+//    - text-[Npx] (ou rem) abaixo de 13px;
+//    - text-xs em <Botao>, <BotaoIcone>, <Campo> ou titulo (h1 a h3);
+//    - <button>, <input>, <select> ou <textarea> cru fora de components/ui/:
+//      toda tela usa os componentes base.
+//    As regras se testam antes de cada rodada (--autoteste roda so isso):
+//    um checador que deixou de reprovar passaria calado.
+//
+// O que mora em components/ui/ e usado nos dois modos (claro e war room):
+// os pares de la sao medidos em ambos.
+//
+// Uso: node scripts/checar-ui.mjs [--verboso | --autoteste]
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -23,6 +35,7 @@ const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const PASTAS = ["app", "components", "lib"];
 const CSS = join(RAIZ, "app", "globals.css");
 const VERBOSO = process.argv.includes("--verboso");
+const AUTOTESTE = process.argv.includes("--autoteste");
 
 // WCAG 2.x: 4.5 texto normal; 3.0 para placeholder/desabilitado e para
 // indicador nao textual (anel de foco).
@@ -220,6 +233,76 @@ function soCodigo(texto, tsx) {
   return saida.join("");
 }
 
+// ------------------------------------------------------- regras de interface
+
+const UI = "components/ui/";
+const RE_PX = /(?<![\w-])(?:[\w-]+:)*text-\[(\d+(?:\.\d+)?)(px|rem)\]/g;
+const RE_XS = /(?<![\w-])(?:[\w-]+:)*text-xs(?![\w-])/;
+const MIN_PX = 13;
+
+// `texto` ja passou por soCodigo: comentario e texto de JSX nao contam.
+function regrasUi({ caminho, texto }) {
+  const saida = [];
+  const linha = (i) => texto.slice(0, i).split("\n").length;
+  for (const m of texto.matchAll(RE_PX)) {
+    const px = m[2] === "rem" ? Number(m[1]) * 16 : Number(m[1]);
+    if (px < MIN_PX) saida.push(`${caminho}:${linha(m.index)}: ${m[0]} abaixo de ${MIN_PX}px`);
+  }
+  for (const m of texto.matchAll(/<(Botao|BotaoIcone|Campo|h[1-3])\b/g)) {
+    // A tag inteira (com os ramos de um ternario) e as constantes simples
+    // que ela cita em className.
+    const t = tag(texto, m.index);
+    const refs = [...t.matchAll(/className=\{(\w+)\}|\$\{(\w+)\}/g)].map((r) => r[1] ?? r[2]);
+    const valor = [t, ...refs.map((r) => constante(texto, r, m.index) ?? "")].join(" ");
+    if (RE_XS.test(valor)) saida.push(`${caminho}:${linha(m.index)}: text-xs em <${m[1]}> (13px e so metadado)`);
+  }
+  if (!caminho.startsWith(UI)) {
+    // So a tag JSX: um "<input>" dentro de string e texto, nao controle.
+    const semStrings = texto.replace(/"[^"\n]*"|'[^'\n]*'|`[^`]*`/g, (m) => m.replace(/[^\n]/g, " "));
+    for (const m of semStrings.matchAll(/<(button|input|select|textarea)\b/g)) {
+      saida.push(`${caminho}:${linha(m.index)}: <${m[1]}> cru fora de ${UI} (use o componente base)`);
+    }
+  }
+  return saida;
+}
+
+// Cada caso: o arquivo, o codigo e quantas violacoes ele tem de dar.
+const CASOS = [
+  { caminho: "components/A.tsx", codigo: `export const A = () => <p className="text-[11px]">a</p>;`, esperado: 1 },
+  { caminho: "components/A.tsx", codigo: `export const A = () => <p className="md:text-[0.7rem]">a</p>;`, esperado: 1 },
+  { caminho: "components/A.tsx", codigo: `export const A = () => <p className="text-[13px] text-xs">a</p>;`, esperado: 0 },
+  { caminho: "components/A.tsx", codigo: `export const A = () => <button type="button">a</button>;`, esperado: 1 },
+  { caminho: "components/A.tsx", codigo: `export const A = () => (\n  <select\n    value="x">\n  </select>\n);`, esperado: 1 },
+  { caminho: "components/A.tsx", codigo: `// um <input> citado no comentario\nexport const A = () => <p>{"um <textarea> numa string"}</p>;`, esperado: 0 },
+  { caminho: "components/ui/Campo.tsx", codigo: `export const C = () => <input className="text-base" />;`, esperado: 0 },
+  { caminho: "components/A.tsx", codigo: `export const A = () => <Botao className="text-xs">a</Botao>;`, esperado: 1 },
+  { caminho: "components/A.tsx", codigo: `export const A = (p) => <h2 className={p ? "text-xs" : "text-sm"}>a</h2>;`, esperado: 1 },
+  { caminho: "components/A.tsx", codigo: `const estilo = "font-medium text-xs";\nexport const A = () => <h3 className={estilo}>a</h3>;`, esperado: 1 },
+  { caminho: "components/A.tsx", codigo: `export const A = () => <Etiqueta className="text-xs">a</Etiqueta>;`, esperado: 0 },
+];
+
+function autoteste() {
+  const falhas = [];
+  for (const caso of CASOS) {
+    const achadas = regrasUi({ caminho: caso.caminho, texto: soCodigo(caso.codigo, true) });
+    if (achadas.length !== caso.esperado) {
+      falhas.push(`esperava ${caso.esperado}, veio ${achadas.length}: ${caso.codigo.replace(/\n/g, " ")}`);
+    }
+  }
+  return falhas;
+}
+
+const falhasAutoteste = autoteste();
+if (AUTOTESTE || falhasAutoteste.length) {
+  if (falhasAutoteste.length) {
+    console.log(`autoteste das regras de interface falhou (${falhasAutoteste.length}):`);
+    for (const f of falhasAutoteste) console.log(`  ${f}`);
+    process.exit(1);
+  }
+  console.log(`autoteste: ${CASOS.length} casos, as regras de interface reprovam o que devem`);
+  process.exit(0);
+}
+
 // Arquivo que o leitor nao entende vira violacao: um checker que pula o que
 // nao leu diria "ok" sem ter olhado.
 const errosDeLeitura = [];
@@ -274,9 +357,12 @@ function constante(texto, nome, ate) {
   return achada;
 }
 
+for (const fonte of fontes) violacoes.push(...regrasUi(fonte));
+
 const RE_LINHA = /(?<![\w:-])border-linha(?![\w-])/;
 for (const { caminho, texto } of fontes) {
-  for (const m of texto.matchAll(/<(input|select|textarea)\b/g)) {
+  // Os componentes de campo tambem: a borda que o chamador passar soma a deles.
+  for (const m of texto.matchAll(/<(input|select|textarea|Entrada|AreaTexto|Escolha)\b/g)) {
     const onde = `${caminho}:${texto.slice(0, m.index).split("\n").length}: <${m[1]}>`;
     const classe = tag(texto, m.index).match(/className=(\{`[^`]*`\}|"[^"]*"|\{[^}]*\})/);
     if (!classe) continue; // campo nativo, sem classe: borda do navegador
@@ -286,6 +372,9 @@ for (const { caminho, texto } of fontes) {
     // passar calado seria dizer "borda visivel" sem ter olhado.
     const refs = [...valor.matchAll(/\$\{([^}]*)\}|^\{([^}]*)\}$/g)].map((r) => (r[1] ?? r[2]).trim());
     for (const ref of refs) {
+      // Dentro de components/ui/, o `className` e o extra de quem chama (e
+      // medido la, na chamada do componente) e `largura` e so w-full ou nada.
+      if (["className", "largura"].includes(ref) && caminho.startsWith(UI)) continue;
       const def = /^\w+$/.test(ref) ? constante(texto, ref, m.index) : null;
       if (def === null) {
         violacoes.push(`${onde} className com \`${ref}\`, que o checador nao sabe ler (use string ou constante simples)`);
@@ -434,7 +523,8 @@ const ehWarRoom = (caminho, texto) =>
 const FUNDOS_WAR_ROOM = ["fundo", "superficie"];
 
 for (const { caminho, texto } of fontes) {
-  const modoDoArquivo = ehWarRoom(caminho, texto) ? "war-room" : "claro";
+  const modos = caminho.startsWith(UI) ? ["claro", "war-room"] : [ehWarRoom(caminho, texto) ? "war-room" : "claro"];
+  for (const modoDoArquivo of modos) {
   const fundosBase = modoDoArquivo === "war-room" ? FUNDOS_WAR_ROOM : FUNDOS_BASE;
   for (const s of strings(texto)) {
     const classes = s.split(/[^\w:/.\-[\]%]+/).map(classe).filter(Boolean);
@@ -449,6 +539,7 @@ for (const { caminho, texto } of fontes) {
         anotar({ modo: modoDoArquivo, texto: t.token, fundo: f.token, alfa: f.alfa, min, onde: caminho, origem: "uso" });
       }
     }
+  }
   }
 }
 
@@ -476,9 +567,9 @@ for (const p of todos) {
 
 linhasPares.sort((a, b) => a.modo.localeCompare(b.modo) || a.razao - b.razao);
 
-console.log(`checar-cores: ${fontes.length} arquivos, ${linhasPares.length} pares\n`);
+console.log(`checar-ui: ${fontes.length} arquivos, ${linhasPares.length} pares\n`);
 if (violacoes.length) {
-  console.log(`Cor crua, literal ou borda de campo fraca (${violacoes.length}):`);
+  console.log(`Cor crua, borda de campo fraca, texto pequeno ou controle cru (${violacoes.length}):`);
   for (const v of violacoes) console.log(`  ${v}`);
   console.log("");
 }
@@ -496,4 +587,4 @@ if (violacoes.length || reprovados.length) {
   console.log(`\nfalhou: ${violacoes.length} uso(s) proibido(s), ${reprovados.length} par(es) abaixo do minimo`);
   process.exit(1);
 }
-console.log("\nok: nenhuma cor crua, campos com borda visivel, todos os pares no minimo");
+console.log("\nok: nenhuma cor crua, campos com borda visivel, todos os pares no minimo, nada abaixo de 13px, nenhum controle cru");

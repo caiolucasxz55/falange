@@ -5,6 +5,10 @@ import { useState } from "react";
 import { Alerta, Cadeado, Check } from "@/components/icones";
 import { useSessao } from "@/components/SessaoProvider";
 import { TaskCardEdicao } from "@/components/TaskCardEdicao";
+import { Botao } from "@/components/ui/Botao";
+import { BotaoIcone } from "@/components/ui/BotaoIcone";
+import { Entrada } from "@/components/ui/Campo";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 import {
   adicionarDependencia,
   apagarTask,
@@ -30,13 +34,12 @@ const ROTULO_STATUS: Record<Status, string> = {
 };
 
 // Cor por prioridade: mais quente, mais urgente. Vai na barra lateral do
-// card e no rotulo ao lado do titulo: a cor nunca anda sem a palavra.
-// Um mapa so para a barra e o rotulo: nao podem divergir de cor. O
-// `text-tinta` vai junto do fundo para o checar-cores medir o par.
-const ESTILO_PRIORIDADE: Record<Prioridade, string> = {
-  alta: "bg-prioridade-alta text-tinta",
-  media: "bg-prioridade-media text-tinta",
-  baixa: "bg-prioridade-baixa text-tinta",
+// card e no rotulo ao lado do titulo (a Etiqueta do mesmo tom): a cor nunca
+// anda sem a palavra.
+const BARRA_PRIORIDADE: Record<Prioridade, string> = {
+  alta: "bg-prioridade-alta",
+  media: "bg-prioridade-media",
+  baixa: "bg-prioridade-baixa",
 };
 
 const ids = (lista: number[]) => lista.map((outra) => `#${outra}`).join(", ");
@@ -164,20 +167,17 @@ export function TaskCard({
       onApagada(task.id);
     });
 
-  const botao =
-    "rounded border border-linha bg-superficie px-2 py-0.5 text-xs text-tinta hover:bg-superficie-2 disabled:opacity-50";
-
   return (
     <article
       // Alvo do link "ver o card no board" do war room (/#task-N).
       id={`task-${task.id}`}
       tabIndex={-1}
-      className={`relative scroll-mt-4 overflow-hidden rounded border bg-superficie py-3 pr-3 pl-4 ${bloqueada ? "border-pedra-forte" : "border-linha"}`}
+      className={`relative scroll-mt-4 overflow-hidden rounded-[10px] border bg-superficie py-3 pr-3.5 pl-4 shadow-sm ${bloqueada ? "border-pedra-forte" : "border-linha"}`}
     >
       {/* Barra da prioridade: decorativa, o rotulo escrito vai no titulo. */}
       <span
         aria-hidden
-        className={`absolute inset-y-0 left-0 w-1.5 ${ESTILO_PRIORIDADE[task.prioridade]}`}
+        className={`absolute inset-y-0 left-0 w-1.5 ${BARRA_PRIORIDADE[task.prioridade]}`}
       />
       {editando ? (
         <TaskCardEdicao
@@ -189,16 +189,14 @@ export function TaskCard({
       ) : (
         <>
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-sm font-medium text-tinta">
+            <h3 className="text-base font-medium text-tinta">
               <span className="mr-1 text-tinta-suave">#{task.id}</span>
               {task.titulo}
             </h3>
-            <span
-              className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium ${ESTILO_PRIORIDADE[task.prioridade]}`}
-            >
+            <Etiqueta tom={task.prioridade} className="shrink-0">
               <span className="sr-only">prioridade </span>
               {task.prioridade}
-            </span>
+            </Etiqueta>
           </div>
 
           {bloqueada && (
@@ -209,7 +207,7 @@ export function TaskCard({
           )}
 
           {task.descricao && (
-            <p className="mt-2 line-clamp-3 whitespace-pre-line text-xs text-tinta-suave">
+            <p className="mt-2 line-clamp-3 text-sm whitespace-pre-line text-tinta-suave">
               {task.descricao}
             </p>
           )}
@@ -219,31 +217,25 @@ export function TaskCard({
               // Selo: todo criterio tem prova ligada. E o unico lugar frio
               // do card, de proposito (docs/visual.md: sucesso so aparece
               // quando algo deu certo).
-              <span
-                className="flex items-center gap-1 rounded bg-sucesso px-2 py-0.5 font-medium text-tinta-inversa"
-                title="Todo criterio tem evidencia ligada"
-              >
+              <Etiqueta tom="sucesso" title="Todo criterio tem evidencia ligada">
                 <Check tamanho={12} />
                 provada
-              </span>
+              </Etiqueta>
             )}
             {task.concluida_sem_evidencia && (
               // Ambar, nao vermelho: concluir sem prova e o que o humano
               // PODE fazer. A marca informa quem le depois, nao acusa quem
               // fechou.
-              <span
-                className="flex items-center gap-1 rounded bg-aviso px-2 py-0.5 font-medium text-tinta"
-                title="Concluida com criterio sem evidencia ligada (ou sem criterio)"
-              >
+              <Etiqueta tom="aviso" title="Concluida com criterio sem evidencia ligada (ou sem criterio)">
                 <Alerta tamanho={12} />
                 concluida sem evidencia
-              </span>
+              </Etiqueta>
             )}
             {task.criterios_alterados_apos_inicio.length > 0 && (
               // Mesma cor do "sem evidencia": mudar o combinado com a task
               // andando e permitido ao humano, e a marca so conta que houve.
-              <span
-                className="rounded bg-aviso px-2 py-0.5 font-medium text-tinta"
+              <Etiqueta
+                tom="aviso"
                 title={task.criterios_alterados_apos_inicio
                   .map(
                     (a) =>
@@ -252,43 +244,29 @@ export function TaskCard({
                   .join("\n")}
               >
                 criterio alterado depois do inicio
-              </span>
+              </Etiqueta>
             )}
-            <span className="rounded bg-superficie-2 px-2 py-0.5 text-tinta">
-              {task.bloco}
-            </span>
-            <span className="rounded bg-superficie-2 px-2 py-0.5 text-tinta">
+            <Etiqueta>{task.bloco}</Etiqueta>
+            <Etiqueta>
               <span className="sr-only">estimativa </span>
               {task.estimativa}
-            </span>
+            </Etiqueta>
             {task.responsavel && (
-              <span className="rounded bg-superficie-2 px-2 py-0.5 text-tinta">
+              <Etiqueta>
                 <span className="sr-only">responsavel </span>
                 {task.responsavel}
-              </span>
+              </Etiqueta>
             )}
             {task.criterios.length > 0 && (
-              <span
-                className="rounded bg-superficie-2 px-2 py-0.5 text-tinta"
-                title="criterios com evidencia ligada"
-              >
-                <span className="text-tinta-suave">criterios </span>
-                {provados}/{task.criterios.length}
-              </span>
+              <Etiqueta title="criterios com evidencia ligada">
+                criterios {provados}/{task.criterios.length}
+              </Etiqueta>
             )}
-            {travando > 0 && (
-              <span className="rounded bg-aviso px-2 py-0.5 text-tinta">
-                travando {travando}
-              </span>
-            )}
+            {travando > 0 && <Etiqueta tom="aviso">travando {travando}</Etiqueta>}
             {notas.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setVerNotas((v) => !v)}
-                className="rounded bg-linha px-2 py-0.5 text-tinta hover:bg-superficie-2"
-              >
+              <Botao tamanho="sm" aria-expanded={verNotas} onClick={() => setVerNotas((v) => !v)}>
                 {notas.length} nota{notas.length > 1 ? "s" : ""}
-              </button>
+              </Botao>
             )}
             <span className="text-tinta-suave">ha {diasDesde(task.criada_em)}d</span>
           </div>
@@ -303,17 +281,17 @@ export function TaskCard({
                 return (
                   <li
                     key={criterio.id}
-                    className="flex items-start gap-1.5 text-xs text-tinta-suave"
+                    className="flex items-start gap-1.5 text-sm text-tinta-suave"
                   >
                     {/*
-                      Quadradinho, nao <input type="checkbox">: nao e campo.
+                      Quadradinho, nao caixa de marcar: nao e campo.
                       Quem marca criterio e a evidencia, no backend -- um
                       checkbox convidaria a clicar e nada aconteceria. A borda
                       e linha-campo: vazio, o contorno e o que diz "sem prova".
                     */}
                     <span
                       aria-hidden
-                      className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
+                      className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border ${
                         cumprido
                           ? "border-sucesso bg-sucesso text-tinta-inversa"
                           : "border-linha-campo"
@@ -345,22 +323,17 @@ export function TaskCard({
             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
               <span className="text-tinta-suave">depende de</span>
               {task.depende_de.map((outra) => (
-                <span
-                  key={outra}
-                  className="flex items-center gap-1 rounded bg-superficie-2 px-2 py-0.5 text-tinta"
-                >
-                  #{outra}
+                <span key={outra} className="flex items-center">
+                  <Etiqueta>#{outra}</Etiqueta>
                   {podeBloqueio && (
-                    <button
-                      type="button"
+                    <BotaoIcone
+                      rotulo={`Soltar #${task.id} de #${outra}`}
+                      title="soltar"
                       disabled={ocupado}
                       onClick={() => soltarDe(outra)}
-                      className="text-tinta-suave hover:text-perigo disabled:opacity-50"
-                      aria-label={`Soltar #${task.id} de #${outra}`}
-                      title="soltar"
                     >
-                      &times;
-                    </button>
+                      <span aria-hidden>&times;</span>
+                    </BotaoIcone>
                   )}
                 </span>
               ))}
@@ -370,7 +343,7 @@ export function TaskCard({
           {verNotas && notas.length > 0 && (
             <ul className="mt-2 space-y-1 rounded bg-superficie-2 p-2">
               {notas.map((nota) => (
-                <li key={nota.id} className="text-xs text-tinta">
+                <li key={nota.id} className="text-sm text-tinta">
                   {nota.texto}
                   {nota.autor && <span className="text-tinta-suave"> - {nota.autor}</span>}
                 </li>
@@ -380,104 +353,92 @@ export function TaskCard({
 
           <div className="mt-3 flex flex-wrap gap-1.5 border-t border-linha pt-2">
             {podeStatus && posicao > 0 && (
-              <button
-                type="button"
-                className={botao}
+              <Botao
+                tamanho="sm"
                 disabled={ocupado}
                 onClick={() => moverPara(STATUS[posicao - 1])}
               >
                 &larr; {ROTULO_STATUS[STATUS[posicao - 1]]}
-              </button>
+              </Botao>
             )}
             {podeStatus && posicao < STATUS.length - 1 && (
-              <button
-                type="button"
-                className={botao}
+              <Botao
+                tamanho="sm"
                 disabled={ocupado}
                 onClick={() => moverPara(STATUS[posicao + 1])}
               >
                 {ROTULO_STATUS[STATUS[posicao + 1]]} &rarr;
-              </button>
+              </Botao>
             )}
             {podeEditar && (
-              <button
-                type="button"
-                className={botao}
+              <Botao
+                tamanho="sm"
                 disabled={ocupado}
                 onClick={() => setEditando(true)}
               >
                 Editar
-              </button>
+              </Botao>
             )}
             {podeBloqueio && (
-              <button
-                type="button"
-                className={botao}
+              <Botao
+                tamanho="sm"
                 disabled={ocupado}
                 onClick={() => setBloqueando((v) => !v)}
               >
                 Depende de...
-              </button>
+              </Botao>
             )}
             {podeApagar && (
-              <button
-                type="button"
-                className={botao}
+              <Botao
+                tamanho="sm"
                 disabled={ocupado}
                 onClick={() => setConfirmandoExclusao(true)}
               >
                 Apagar
-              </button>
+              </Botao>
             )}
           </div>
 
           {bloqueando && (
             <div className="mt-2 flex items-center gap-2">
-              <input
+              <Entrada
                 inputMode="numeric"
                 placeholder="esperar por #"
                 value={idBloqueadora}
                 onChange={(e) => setIdBloqueadora(e.target.value)}
-                className="w-32 rounded border border-linha-campo px-2 py-1 text-xs"
+                className="w-32"
                 aria-label="Id da task de quem esta depende"
               />
-              <button
-                type="button"
-                className={botao}
+              <Botao
+                tamanho="sm"
                 disabled={ocupado}
                 onClick={aplicarBloqueio}
               >
                 Confirmar
-              </button>
+              </Botao>
             </div>
           )}
 
           {confirmandoExclusao && (
-            <div className="mt-2 flex items-center gap-2 rounded bg-perigo-fundo p-2 text-xs text-perigo">
+            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-perigo-fundo p-2 text-sm text-perigo">
               <span>Apagar #{task.id}?</span>
-              <button
-                type="button"
-                className="rounded bg-perigo px-2 py-0.5 font-medium text-tinta-inversa hover:bg-perigo/90 disabled:opacity-50"
-                disabled={ocupado}
-                onClick={apagar}
-              >
+              <Botao variante="perigo" tamanho="sm" carregando={ocupado} onClick={apagar}>
                 {ocupado ? "Apagando..." : "Sim, apagar"}
-              </button>
-              <button
-                type="button"
-                className={botao}
+              </Botao>
+              <Botao
+                tamanho="sm"
                 disabled={ocupado}
                 onClick={() => setConfirmandoExclusao(false)}
               >
                 Cancelar
-              </button>
+              </Botao>
             </div>
           )}
         </>
       )}
 
       {erro && (
-        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
+        <p className="mt-2 rounded-lg border border-perigo-linha bg-perigo-fundo p-2 text-sm text-perigo">
           {erro}
         </p>
       )}

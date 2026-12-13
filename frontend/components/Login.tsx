@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { entrar, mensagemDoErro } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
+import { Botao } from "@/components/ui/Botao";
+import { Campo, Entrada } from "@/components/ui/Campo";
 
 interface ContaAcesso {
   email: string;
@@ -32,17 +34,16 @@ const CONTAS: ContaAcesso[] = (process.env.NEXT_PUBLIC_CONTAS_ACESSO ?? "")
 function BotaoCopiar({ valor }: { valor: string }) {
   const [copiado, setCopiado] = useState(false);
   return (
-    <button
-      type="button"
+    <Botao
+      tamanho="sm"
       onClick={async () => {
         await navigator.clipboard.writeText(valor);
         setCopiado(true);
         setTimeout(() => setCopiado(false), 1200);
       }}
-      className="rounded border border-linha px-1.5 py-0.5 text-xs text-tinta hover:bg-superficie-2"
     >
       {copiado ? "copiado" : "copiar"}
-    </button>
+    </Botao>
   );
 }
 
@@ -97,75 +98,59 @@ export function Login({ onEntrou, onCancelar }: LoginProps = {}) {
       </p>
 
       <form onSubmit={submeter} className="mt-6 flex flex-col gap-3">
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-tinta">Email</span>
-          <input
+        <Campo rotulo="Email">
+          <Entrada
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
             autoComplete="username"
-            className="rounded border border-linha-campo px-3 py-2 text-sm text-tinta
-                       focus:border-marca-forte focus:outline-none"
           />
-        </label>
+        </Campo>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-tinta">Senha</span>
-          <input
+        <Campo rotulo="Senha">
+          <Entrada
             type="password"
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
             required
             autoComplete="current-password"
-            className="rounded border border-linha-campo px-3 py-2 text-sm text-tinta
-                       focus:border-marca-forte focus:outline-none"
           />
-        </label>
+        </Campo>
 
         {erro !== null && (
-          <p role="alert" className="text-sm text-perigo">
+          <p role="alert" className="rounded-lg bg-perigo-fundo px-2 py-1 text-sm text-perigo">
             {erro}
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={enviando}
-          className="mt-1 rounded bg-marca px-3 py-2 text-sm font-medium text-tinta
-                     hover:bg-marca-hover disabled:opacity-50"
-        >
+        <Botao type="submit" variante="primario" carregando={enviando} className="mt-1">
           {enviando ? "Entrando..." : "Entrar"}
-        </button>
+        </Botao>
         {onCancelar && (
-          <button
-            type="button"
-            onClick={onCancelar}
-            className="text-xs text-tinta-suave underline hover:text-tinta"
-          >
+          <Botao variante="fantasma" tamanho="sm" onClick={onCancelar}>
             voltar sem entrar
-          </button>
+          </Botao>
         )}
       </form>
 
       {CONTAS.length > 0 && (
-        <section className="mt-6 rounded border border-linha bg-superficie-2 p-3">
+        <section className="mt-6 rounded-xl border border-linha bg-superficie-2 p-3">
           <h2 className="text-sm font-medium text-tinta">Contas de acesso</h2>
           <ul className="mt-2 flex flex-col gap-2">
             {CONTAS.map((conta) => (
-              <li key={conta.email} className="rounded bg-superficie p-2 text-xs text-tinta">
+              <li key={conta.email} className="rounded-lg bg-superficie p-2 text-sm text-tinta">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">{conta.papel || "conta"}</span>
-                  <button
-                    type="button"
+                  <Botao
+                    tamanho="sm"
                     onClick={() => {
                       setEmail(conta.email);
                       setSenha(conta.senha);
                     }}
-                    className="rounded bg-marca px-2 py-0.5 text-xs font-medium text-tinta hover:bg-marca-hover"
                   >
                     usar
-                  </button>
+                  </Botao>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <code className="select-all break-all">{conta.email}</code>
@@ -181,7 +166,7 @@ export function Login({ onEntrou, onCancelar }: LoginProps = {}) {
         </section>
       )}
 
-      <p className="mt-6 text-xs text-tinta-suave">
+      <p className="mt-6 text-sm text-tinta-suave">
         Nao existe cadastro aberto nem recuperacao de senha: um admin cria a
         conta e entrega a senha. Troque depois em &quot;Minha conta&quot;.
       </p>

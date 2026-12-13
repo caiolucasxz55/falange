@@ -4,6 +4,8 @@ import { type FormEvent, useState } from "react";
 
 import { apagarNota, editarNota, mensagemDoErro, resolverNota } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
+import { Botao } from "@/components/ui/Botao";
+import { AreaTexto, Entrada } from "@/components/ui/Campo";
 import { diasDesde, type Nota } from "@/types/task";
 
 interface NotaItemProps {
@@ -78,63 +80,53 @@ export function NotaItem({ nota, onAtualizada, onApagada }: NotaItemProps) {
       onApagada(nota.id);
     });
 
-  const botao =
-    "rounded border border-linha px-2 py-0.5 text-tinta hover:bg-superficie-2 disabled:opacity-50";
-  const campo =
-    "w-full rounded border border-linha-campo bg-superficie px-2 py-1 text-xs text-tinta focus:border-marca-forte focus:outline-none";
-
   return (
-    <li className={`rounded border p-2 ${nota.resolvida ? "border-linha bg-superficie-2" : "border-linha"}`}>
+    <li className={`rounded-[10px] border p-3 ${nota.resolvida ? "border-linha bg-superficie-2" : "border-linha bg-superficie"}`}>
       {editando ? (
         <form onSubmit={salvar} className="space-y-2">
-          <textarea
+          <AreaTexto
             required
             rows={3}
             minLength={5}
             maxLength={2000}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            className={campo}
+            className="w-full"
             aria-label="Texto da nota em edicao"
           />
-          <input
+          <Entrada
             maxLength={80}
             placeholder="autor (vazio remove)"
             value={autor}
             onChange={(e) => setAutor(e.target.value)}
-            className={campo}
+            className="w-full"
             aria-label="Autor da nota em edicao"
           />
-          <input
+          <Entrada
             inputMode="numeric"
             placeholder="task # (vazio desliga)"
             value={taskId}
             onChange={(e) => setTaskId(e.target.value)}
-            className={campo}
+            className="w-full"
             aria-label="Task ligada em edicao"
           />
-          <div className="flex gap-2 text-xs">
-            <button
-              type="submit"
-              disabled={ocupado}
-              className="rounded bg-marca px-2 py-0.5 font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
-            >
+          <div className="flex gap-2">
+            <Botao type="submit" variante="primario" tamanho="sm" carregando={ocupado}>
               {ocupado ? "Salvando..." : "Salvar"}
-            </button>
-            <button
-              type="button"
-              className={botao}
+            </Botao>
+            <Botao
+              tamanho="sm"
               disabled={ocupado}
               onClick={() => setEditando(false)}
             >
               Cancelar
-            </button>
+            </Botao>
           </div>
         </form>
       ) : (
         <>
           <p
-            className={`whitespace-pre-line text-xs ${nota.resolvida ? "text-tinta-suave" : "text-tinta"}`}
+            className={`text-sm whitespace-pre-line ${nota.resolvida ? "text-tinta-suave" : "text-tinta"}`}
           >
             {nota.texto}
           </p>
@@ -143,65 +135,56 @@ export function NotaItem({ nota, onAtualizada, onApagada }: NotaItemProps) {
             {nota.task_id !== null && <span>task #{nota.task_id}</span>}
             <span>ha {diasDesde(nota.criada_em)}d</span>
           </div>
-          <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs">
+          <div className="mt-2 flex flex-wrap gap-1.5">
             {podeResolver && (
-              <button
-                type="button"
-                className={botao}
+              <Botao
+                tamanho="sm"
                 disabled={ocupado}
                 onClick={alternarResolvida}
               >
                 {nota.resolvida ? "Reabrir" : "Resolver"}
-              </button>
+              </Botao>
             )}
             {podeEditar && (
-              <button
-                type="button"
-                className={botao}
+              <Botao
+                tamanho="sm"
                 disabled={ocupado}
                 onClick={() => setEditando(true)}
               >
                 Editar
-              </button>
+              </Botao>
             )}
             {podeApagar && (
-              <button
-                type="button"
-                className={botao}
+              <Botao
+                tamanho="sm"
                 disabled={ocupado}
                 onClick={() => setConfirmando(true)}
               >
                 Apagar
-              </button>
+              </Botao>
             )}
           </div>
         </>
       )}
 
       {confirmando && (
-        <div className="mt-2 flex items-center gap-2 rounded bg-perigo-fundo p-2 text-xs text-perigo">
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-perigo-fundo p-2 text-sm text-perigo">
           <span>Apagar de vez?</span>
-          <button
-            type="button"
-            className="rounded bg-perigo px-2 py-0.5 font-medium text-tinta-inversa hover:bg-perigo/90 disabled:opacity-50"
-            disabled={ocupado}
-            onClick={apagar}
-          >
+          <Botao variante="perigo" tamanho="sm" carregando={ocupado} onClick={apagar}>
             {ocupado ? "Apagando..." : "Sim"}
-          </button>
-          <button
-            type="button"
-            className={botao}
+          </Botao>
+          <Botao
+            tamanho="sm"
             disabled={ocupado}
             onClick={() => setConfirmando(false)}
           >
             Cancelar
-          </button>
+          </Botao>
         </div>
       )}
 
       {erro && (
-        <p className="mt-2 rounded border border-perigo-linha bg-perigo-fundo p-2 text-xs text-perigo">
+        <p className="mt-2 rounded-lg border border-perigo-linha bg-perigo-fundo p-2 text-sm text-perigo">
           {erro}
         </p>
       )}

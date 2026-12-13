@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type MouseEvent, type ReactNode, type RefObject } from "react";
 
+import { Botao } from "@/components/ui/Botao";
+
 interface GavetaProps {
   aberta: boolean;
   onFechar: () => void;
@@ -66,13 +68,9 @@ export function Gaveta({ aberta, onFechar, rotulo, origem, children }: GavetaPro
     >
       <div className="flex min-h-full flex-col p-4">
         <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => ref.current?.close()}
-            className="rounded px-2 py-1 text-sm text-tinta-suave hover:bg-superficie-2 hover:text-tinta"
-          >
+          <Botao variante="fantasma" tamanho="sm" onClick={() => ref.current?.close()}>
             Fechar <span aria-hidden="true">&times;</span>
-          </button>
+          </Botao>
         </div>
         {/* Os paineis vem com margem de quando ficavam empilhados. */}
         <div className="*:mt-2">{children}</div>

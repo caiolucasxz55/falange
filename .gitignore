@@ -12,3 +12,6 @@ __pycache__/
 .env.estavel
 .estavel/
 backups/
+
+# Capturas de tela (npm run capturas no frontend): regeradas a cada rodada.
+docs/capturas/

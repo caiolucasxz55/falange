@@ -4,6 +4,8 @@ import { type FormEvent, useState } from "react";
 
 import { AvisoMarcos, marcoDoSelect, OpcoesMarco, useMarcos } from "@/components/SeletorMarco";
 import { useSessao } from "@/components/SessaoProvider";
+import { Botao } from "@/components/ui/Botao";
+import { AreaTexto, Entrada, Escolha } from "@/components/ui/Campo";
 
 import {
   BLOCOS,
@@ -83,34 +85,31 @@ export function TaskCardEdicao({
     });
   }
 
-  const estilo =
-    "w-full rounded border border-linha-campo bg-superficie px-2 py-1 text-sm text-tinta focus:border-marca-forte focus:outline-none";
-
   return (
     <form onSubmit={enviar} className="space-y-2">
-      <input
+      <Entrada
         required
         maxLength={120}
         value={campos.titulo}
         onChange={(e) => atualizar("titulo", e.target.value)}
-        className={estilo}
+        className="w-full"
         aria-label="Titulo"
       />
-      <textarea
+      <AreaTexto
         rows={3}
         value={campos.descricao}
         onChange={(e) => atualizar("descricao", e.target.value)}
-        className={estilo}
+        className="w-full"
         aria-label="Descricao"
       />
       <div className="grid grid-cols-3 gap-2">
-        <select
+        <Escolha
           value={campos.estimativa}
           onChange={(e) => {
             const valor = e.target.value;
             if (isEstimativa(valor)) atualizar("estimativa", valor);
           }}
-          className={estilo}
+          className="w-full"
           aria-label="Estimativa"
         >
           {ESTIMATIVAS.map((item) => (
@@ -118,14 +117,14 @@ export function TaskCardEdicao({
               {item}
             </option>
           ))}
-        </select>
-        <select
+        </Escolha>
+        <Escolha
           value={campos.bloco}
           onChange={(e) => {
             const valor = e.target.value;
             if (isBloco(valor)) atualizar("bloco", valor);
           }}
-          className={estilo}
+          className="w-full"
           aria-label="Bloco"
         >
           {BLOCOS.map((item) => (
@@ -133,8 +132,8 @@ export function TaskCardEdicao({
               {item}
             </option>
           ))}
-        </select>
-        <select
+        </Escolha>
+        <Escolha
           value={campos.prioridade}
           onChange={(e) => {
             const valor = e.target.value;
@@ -144,7 +143,7 @@ export function TaskCardEdicao({
           title={
             !podePriorizar ? "Mudar a prioridade e de admin ou lead" : undefined
           }
-          className={estilo}
+          className="w-full"
           aria-label="Prioridade"
         >
           {PRIORIDADES.map((item) => (
@@ -152,42 +151,33 @@ export function TaskCardEdicao({
               {item}
             </option>
           ))}
-        </select>
+        </Escolha>
       </div>
-      <input
+      <Entrada
         maxLength={80}
         placeholder="responsavel (vazio remove)"
         value={campos.responsavel}
         onChange={(e) => atualizar("responsavel", e.target.value)}
         title={!podeAtribuir ? "Seu papel atribui a si mesmo ou deixa sem responsavel" : undefined}
-        className={estilo}
+        className="w-full"
         aria-label="Responsavel"
       />
-      <select
+      <Escolha
         value={campos.marco_id ?? ""}
         onChange={(e) => atualizar("marco_id", marcoDoSelect(e.target.value))}
-        className={estilo}
+        className="w-full"
         aria-label="Marco"
       >
         <OpcoesMarco marcos={marcos.marcos} valor={campos.marco_id} />
-      </select>
+      </Escolha>
       <AvisoMarcos falhou={marcos.falhou} marcos={marcos.marcos} />
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={salvando}
-          className="rounded bg-marca px-3 py-1 text-xs font-medium text-tinta hover:bg-marca-hover disabled:opacity-50"
-        >
+        <Botao type="submit" variante="primario" tamanho="sm" carregando={salvando}>
           {salvando ? "Salvando..." : "Salvar"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancelar}
-          disabled={salvando}
-          className="rounded border border-linha px-3 py-1 text-xs text-tinta hover:bg-superficie-2 disabled:opacity-50"
-        >
+        </Botao>
+        <Botao tamanho="sm" onClick={onCancelar} disabled={salvando}>
           Cancelar
-        </button>
+        </Botao>
       </div>
     </form>
   );
