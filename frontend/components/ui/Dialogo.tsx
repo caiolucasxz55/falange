@@ -54,6 +54,11 @@ export function Dialogo({
       ref={ref}
       aria-labelledby={`${id}-titulo`}
       aria-describedby={`${id}-efeito`}
+      // Esc com a confirmacao no ar fecharia o dialogo como "cancelado"
+      // enquanto a acao segue e termina: trava, como o botao Cancelar.
+      onCancel={(e) => {
+        if (ocupado) e.preventDefault();
+      }}
       onClose={() => {
         if (aberto) onCancelar();
         origem?.current?.focus();

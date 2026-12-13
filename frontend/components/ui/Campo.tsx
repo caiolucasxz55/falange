@@ -111,7 +111,11 @@ type CaixaProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
   ref?: Ref<HTMLInputElement>;
 };
 
-/** Caixa de marcar com o rotulo clicavel; a linha inteira e o alvo (44px no celular). */
+/**
+ * Caixa de marcar com o rotulo clicavel; a linha inteira e o alvo (44px no celular).
+ * Ela ja e o proprio rotulo: nao vai dentro de um Campo, que so liga
+ * Entrada, AreaTexto e Escolha.
+ */
 export function Caixa({ rotulo, className = "", ...resto }: CaixaProps) {
   return (
     <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-tinta sm:min-h-8 ${className}`}>

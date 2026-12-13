@@ -236,7 +236,8 @@ function soCodigo(texto, tsx) {
 // ------------------------------------------------------- regras de interface
 
 const UI = "components/ui/";
-const RE_PX = /(?<![\w-])(?:[\w-]+:)*text-\[(\d+(?:\.\d+)?)(px|rem)\]/g;
+// px, rem e em (em contado sobre 16px), com ou sem o `length:` do Tailwind.
+const RE_PX = /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?(\d*\.?\d+)(px|r?em)\]/g;
 const RE_XS = /(?<![\w-])(?:[\w-]+:)*text-xs(?![\w-])/;
 const MIN_PX = 13;
 
@@ -245,7 +246,7 @@ function regrasUi({ caminho, texto }) {
   const saida = [];
   const linha = (i) => texto.slice(0, i).split("\n").length;
   for (const m of texto.matchAll(RE_PX)) {
-    const px = m[2] === "rem" ? Number(m[1]) * 16 : Number(m[1]);
+    const px = m[2] === "px" ? Number(m[1]) : Number(m[1]) * 16;
     if (px < MIN_PX) saida.push(`${caminho}:${linha(m.index)}: ${m[0]} abaixo de ${MIN_PX}px`);
   }
   for (const m of texto.matchAll(/<(Botao|BotaoIcone|Campo|h[1-3])\b/g)) {
@@ -270,6 +271,9 @@ function regrasUi({ caminho, texto }) {
 const CASOS = [
   { caminho: "components/A.tsx", codigo: `export const A = () => <p className="text-[11px]">a</p>;`, esperado: 1 },
   { caminho: "components/A.tsx", codigo: `export const A = () => <p className="md:text-[0.7rem]">a</p>;`, esperado: 1 },
+  { caminho: "components/A.tsx", codigo: `export const A = () => <p className="text-[.7rem]">a</p>;`, esperado: 1 },
+  { caminho: "components/A.tsx", codigo: `export const A = () => <p className="text-[length:11px]">a</p>;`, esperado: 1 },
+  { caminho: "components/A.tsx", codigo: `export const A = () => <p className="text-[0.6em]">a</p>;`, esperado: 1 },
   { caminho: "components/A.tsx", codigo: `export const A = () => <p className="text-[13px] text-xs">a</p>;`, esperado: 0 },
   { caminho: "components/A.tsx", codigo: `export const A = () => <button type="button">a</button>;`, esperado: 1 },
   { caminho: "components/A.tsx", codigo: `export const A = () => (\n  <select\n    value="x">\n  </select>\n);`, esperado: 1 },

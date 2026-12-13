@@ -27,12 +27,13 @@ interface EtiquetaProps extends HTMLAttributes<HTMLSpanElement> {
 
 /**
  * Chip de prioridade, bloco, estado. Metadado: 13px, e a cor nunca anda
- * sem a palavra.
+ * sem a palavra. Quebra linha em vez de cortar: card tem overflow escondido,
+ * e um responsavel longo cortado some sem aviso.
  */
 export function Etiqueta({ tom = "neutro", className = "", children, ...resto }: EtiquetaProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs whitespace-nowrap ${TONS[tom]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 max-w-full text-xs break-words ${TONS[tom]} ${className}`}
       {...resto}
     >
       {children}

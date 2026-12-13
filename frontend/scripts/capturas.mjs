@@ -265,6 +265,14 @@ function comparar(antes, depois) {
     if (!existsSync(arq)) throw new Error(`sem ${arq}: rode npm run capturas -- ${r}`);
     return JSON.parse(readFileSync(arq, "utf-8"));
   };
+  const numerar = (chaves) => {
+    const vistas = new Map();
+    return chaves.map((k) => {
+      const n = (vistas.get(k) ?? 0) + 1;
+      vistas.set(k, n);
+      return n === 1 ? k : `${k} (${n}a)`;
+    });
+  };
   const a = ler(antes);
   const d = ler(depois);
   let problemas = 0;
@@ -274,8 +282,10 @@ function comparar(antes, depois) {
       problemas += 1;
       continue;
     }
-    const ka = a[tela].map(chave);
-    const kd = d[tela].map(chave);
+    // Com a ocorrencia na chave: tres "Resolver" onde havia dois e uma
+    // acao nova, nao a mesma repetida.
+    const ka = numerar(a[tela].map(chave));
+    const kd = numerar(d[tela].map(chave));
     const sumiram = ka.filter((k) => !kd.includes(k));
     const novas = kd.filter((k) => !ka.includes(k));
     // Ordem: das acoes presentes nas duas, a sequencia tem de ser a mesma.

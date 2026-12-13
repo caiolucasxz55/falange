@@ -94,7 +94,9 @@ export function PainelConectarIA() {
   const [erro, setErro] = useState<string | null>(null);
   const [erroCarga, setErroCarga] = useState<string | null>(null);
   const [versao, setVersao] = useState(0);
-  const [ocupado, setOcupado] = useState(false);
+  // Qual acao esta no ar: so ela gira; as outras so ficam travadas.
+  const [ocupadoEm, setOcupadoEm] = useState<"criar" | "revogar" | null>(null);
+  const ocupado = ocupadoEm !== null;
 
   const [nome, setNome] = useState("");
   const [dias, setDias] = useState("");
@@ -137,12 +139,12 @@ export function PainelConectarIA() {
   }
 
   function criar() {
-    setOcupado(true);
+    setOcupadoEm("criar");
     setErro(null);
     const prazo = dias.trim() === "" ? null : Number(dias);
     if (prazo !== null && (!Number.isInteger(prazo) || prazo < 1)) {
       setErro("dias tem de ser um numero inteiro de 1 em diante, ou vazio");
-      setOcupado(false);
+      setOcupadoEm(null);
       return;
     }
 
@@ -154,11 +156,11 @@ export function PainelConectarIA() {
         setVersao((v) => v + 1);
       })
       .catch((e: unknown) => setErro(mensagemDoErro(e)))
-      .finally(() => setOcupado(false));
+      .finally(() => setOcupadoEm(null));
   }
 
   function revogar(tokenId: number) {
-    setOcupado(true);
+    setOcupadoEm("revogar");
     setErro(null);
     revogarTokenMCP(tokenId)
       .then(() => {
@@ -169,7 +171,7 @@ export function PainelConectarIA() {
         setVersao((v) => v + 1);
       })
       .catch((e: unknown) => setErro(mensagemDoErro(e)))
-      .finally(() => setOcupado(false));
+      .finally(() => setOcupadoEm(null));
   }
 
   return (
@@ -207,7 +209,7 @@ export function PainelConectarIA() {
               aria-label="Dias de validade"
               className="w-36"
             />
-            <Botao variante="primario" disabled={nome.trim().length < 2} carregando={ocupado} onClick={criar}>
+            <Botao variante="primario" disabled={nome.trim().length < 2 || ocupado} carregando={ocupadoEm === "criar"} onClick={criar}>
               Gerar token
             </Botao>
             <span className="text-xs text-tinta-suave">
@@ -337,8 +339,8 @@ export function PainelConectarIA() {
                         Revogar &quot;{token.nome}&quot;? A IA conectada por
                         ele para de responder na proxima chamada.
                       </span>
-                      <Botao variante="perigo" tamanho="sm" carregando={ocupado} onClick={() => revogar(token.id)}>
-                        {ocupado ? "Revogando..." : "Sim, revogar"}
+                      <Botao variante="perigo" tamanho="sm" carregando={ocupadoEm === "revogar"} onClick={() => revogar(token.id)}>
+                        {ocupadoEm === "revogar" ? "Revogando..." : "Sim, revogar"}
                       </Botao>
                       <Botao
                         tamanho="sm"

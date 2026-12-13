@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { BotaoIcone } from "@/components/ui/BotaoIcone";
 
@@ -27,11 +27,17 @@ interface AvisoProps {
  */
 export function Aviso({ mensagem, tom = "neutro", onFechar, duracao = 5000 }: AvisoProps) {
   const persiste = tom === "perigo" || duracao === 0;
+  // onFechar costuma vir como arrow nova a cada render; se fosse dependencia,
+  // o polling do board reiniciaria o prazo sem fim e o aviso nunca sumiria.
+  const fechar = useRef(onFechar);
+  useEffect(() => {
+    fechar.current = onFechar;
+  });
   useEffect(() => {
     if (!mensagem || persiste) return;
-    const t = window.setTimeout(onFechar, duracao);
+    const t = window.setTimeout(() => fechar.current(), duracao);
     return () => window.clearTimeout(t);
-  }, [mensagem, persiste, duracao, onFechar]);
+  }, [mensagem, persiste, duracao]);
 
   return (
     <div

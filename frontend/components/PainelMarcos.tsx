@@ -49,7 +49,9 @@ export function PainelMarcos() {
   const [erro, setErro] = useState<string | null>(null);
   const [erroCarga, setErroCarga] = useState<string | null>(null);
   const [versao, setVersao] = useState(0);
-  const [ocupado, setOcupado] = useState(false);
+  // Qual acao esta no ar: so ela gira; as outras so ficam travadas.
+  const [ocupadoEm, setOcupadoEm] = useState<"criar" | "outra" | null>(null);
+  const ocupado = ocupadoEm !== null;
 
   const [nome, setNome] = useState("");
   const [data, setData] = useState("");
@@ -70,13 +72,13 @@ export function PainelMarcos() {
     };
   }, [versao]);
 
-  function executar(acao: () => Promise<unknown>) {
-    setOcupado(true);
+  function executar(acao: () => Promise<unknown>, qual: "criar" | "outra" = "outra") {
+    setOcupadoEm(qual);
     setErro(null);
     acao()
       .then(() => setVersao((v) => v + 1))
       .catch((e: unknown) => setErro(mensagemDoErro(e)))
-      .finally(() => setOcupado(false));
+      .finally(() => setOcupadoEm(null));
   }
 
   function criar() {
@@ -89,7 +91,7 @@ export function PainelMarcos() {
       });
       setNome("");
       setData("");
-    });
+    }, "criar");
   }
 
   return (
@@ -117,7 +119,7 @@ export function PainelMarcos() {
             className="w-48"
           />
           <Entrada type="date" value={data} onChange={(e) => setData(e.target.value)} aria-label="Data alvo" />
-          <Botao variante="primario" disabled={nome.trim().length < 2} carregando={ocupado} onClick={criar}>
+          <Botao variante="primario" disabled={nome.trim().length < 2 || ocupado} carregando={ocupadoEm === "criar"} onClick={criar}>
             Criar marco
           </Botao>
           <span className="text-xs text-tinta-suave">data e opcional</span>
@@ -200,7 +202,7 @@ export function PainelMarcos() {
                     <Botao
                       variante="perigo"
                       tamanho="sm"
-                      carregando={ocupado}
+                      carregando={ocupadoEm === "outra"}
                       onClick={() =>
                         executar(async () => {
                           await apagarMarco(marco.id);
@@ -208,7 +210,7 @@ export function PainelMarcos() {
                         })
                       }
                     >
-                      {ocupado ? "Apagando..." : "Sim, apagar"}
+                      {ocupadoEm === "outra" ? "Apagando..." : "Sim, apagar"}
                     </Botao>
                     <Botao
                       tamanho="sm"
