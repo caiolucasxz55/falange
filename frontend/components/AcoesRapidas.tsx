@@ -1,25 +1,26 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { useAtualizacao } from "@/components/Atualizacao";
-import { Gaveta } from "@/components/ui/Gaveta";
+import { useComandos } from "@/components/Comandos";
+import { Mais, Nota } from "@/components/icones";
 import { PainelNotas } from "@/components/PainelNotas";
 import { useSessao } from "@/components/SessaoProvider";
 import { TaskForm } from "@/components/TaskForm";
 import { Botao } from "@/components/ui/Botao";
 import { Etiqueta } from "@/components/ui/Etiqueta";
-
-type Aberta = "notas" | "nova-task" | null;
+import { Gaveta } from "@/components/ui/Gaveta";
 
 /**
- * Notas e Nova task, de qualquer rota. Antes eram paineis da barra lateral
- * do board; agora sao botoes do cabecalho que abrem gaveta.
+ * Notas e Nova task, de qualquer rota: os botoes do topo e as gavetas que
+ * eles abrem. O estado de aberta mora em Comandos, porque o atalho C e a
+ * paleta tambem abrem estas gavetas.
  */
 export function AcoesRapidas() {
   const { pode } = useSessao();
   const { recarregar, notasAbertas } = useAtualizacao();
-  const [aberta, setAberta] = useState<Aberta>(null);
+  const { gaveta, abrirGaveta, fecharGaveta, origemNotas, origemNovaTask } = useComandos();
   // Contador de notas abertas: a lista e do provider, que acompanha o polling
   // (em toda rota) e toda mudanca feita na gaveta.
   const abertas = notasAbertas?.length ?? null;
@@ -31,21 +32,23 @@ export function AcoesRapidas() {
   const [criada, setCriada] = useState<number | null>(null);
   // Cada abertura das notas busca a lista de agora, sem desmontar o painel.
   const [aberturasNotas, setAberturasNotas] = useState(0);
-  const botaoNotas = useRef<HTMLButtonElement>(null);
-  const botaoNovaTask = useRef<HTMLButtonElement>(null);
+
+  // Aberta por qualquer caminho (botao, atalho C, paleta): conta a abertura
+  // e tira o aviso da task anterior, ajustando no render (e nao num efeito,
+  // que pintaria uma vez o estado velho).
+  const [vista, setVista] = useState(gaveta);
+  if (gaveta !== vista) {
+    setVista(gaveta);
+    if (gaveta === "notas") setAberturasNotas((n) => n + 1);
+    if (gaveta === "nova-task") setCriada(null);
+  }
 
   const cria = pode("criar_task");
 
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <Botao
-        ref={botaoNotas}
-        onClick={() => {
-          setAberturasNotas((n) => n + 1);
-          setAberta("notas");
-        }}
-        aria-haspopup="dialog"
-      >
+    <div className="flex items-center gap-2">
+      <Botao ref={origemNotas} onClick={() => abrirGaveta("notas")} aria-haspopup="dialog">
+        <Nota />
         Notas{" "}
         {abertas !== null && (
           <Etiqueta className="ml-0.5">
@@ -56,44 +59,33 @@ export function AcoesRapidas() {
       </Botao>
       {cria && (
         <Botao
-          ref={botaoNovaTask}
+          ref={origemNovaTask}
           variante="primario"
-          onClick={() => {
-            setCriada(null);
-            setAberta("nova-task");
-          }}
+          onClick={() => abrirGaveta("nova-task")}
           aria-haspopup="dialog"
+          aria-keyshortcuts="c"
         >
+          <Mais />
           Nova task
         </Botao>
       )}
-      <span role="status" className="text-tinta-suave">
+      <span role="status" className="text-sm text-tinta-suave">
         {criada !== null && `Task #${criada} criada.`}
       </span>
 
-      <Gaveta
-        aberta={aberta === "notas"}
-        onFechar={() => setAberta(null)}
-        rotulo="Notas"
-        origem={botaoNotas}
-      >
+      <Gaveta aberta={gaveta === "notas"} onFechar={fecharGaveta} rotulo="Notas" origem={origemNotas}>
         {/* Sempre montado: fechar a gaveta nao perde a nota em rascunho. */}
         <PainelNotas onMudou={recarregar} recarga={aberturasNotas} />
       </Gaveta>
       {cria && (
-        <Gaveta
-          aberta={aberta === "nova-task"}
-          onFechar={() => setAberta(null)}
-          rotulo="Nova task"
-          origem={botaoNovaTask}
-        >
+        <Gaveta aberta={gaveta === "nova-task"} onFechar={fecharGaveta} rotulo="Nova task" origem={origemNovaTask}>
           <TaskForm
             key={formulario}
             onCriada={(task) => {
               setCriada(task.id);
               recarregar();
               setFormulario((f) => f + 1);
-              setAberta(null);
+              fecharGaveta();
             }}
           />
         </Gaveta>

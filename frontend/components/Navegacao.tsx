@@ -2,23 +2,27 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ComponentType } from "react";
+
+import { Colunas, Faisca, Fogo, Grafico, Pessoas } from "@/components/icones";
+
+interface Pagina {
+  href: string;
+  rotulo: string;
+  Icone: ComponentType<{ tamanho?: number }>;
+}
 
 /**
- * Os dois modos de ver o trabalho. O board e o dia a dia; o war room e a
- * campanha do time inteiro. Alternador, e nao link comum: e a mesma coisa
- * vista de dois jeitos.
+ * As paginas da tela, numa lista so: a barra lateral, o titulo do topo e a
+ * paleta de comandos leem daqui, e por isso nao divergem.
  */
-const MODOS = [
-  { href: "/", rotulo: "Board" },
-  { href: "/campanha", rotulo: "War room" },
-] as const;
-
-/** Os assuntos que sairam da barra lateral, cada um na sua rota. */
-const ASSUNTOS = [
-  { href: "/evolucao", rotulo: "Evolucao" },
-  { href: "/aprendizado", rotulo: "Aprendizado" },
-  { href: "/time", rotulo: "Time" },
-] as const;
+export const PAGINAS: readonly Pagina[] = [
+  { href: "/", rotulo: "Board", Icone: Colunas },
+  { href: "/campanha", rotulo: "War room", Icone: Fogo },
+  { href: "/evolucao", rotulo: "Evolucao", Icone: Grafico },
+  { href: "/aprendizado", rotulo: "IA e aprendizado", Icone: Faisca },
+  { href: "/time", rotulo: "Time", Icone: Pessoas },
+];
 
 /** A rota atual e esta, ou uma rota filha dela (/campanha/42). */
 function ativa(atual: string, href: string): boolean {
@@ -26,53 +30,39 @@ function ativa(atual: string, href: string): boolean {
   return atual === href || atual.startsWith(`${href}/`);
 }
 
-export function Navegacao() {
+/** A pagina da rota atual, para o titulo do topo. */
+export function paginaDe(atual: string): Pagina | undefined {
+  return PAGINAS.find((p) => ativa(atual, p.href));
+}
+
+interface NavegacaoProps {
+  /** Barra recolhida: so o icone, com o nome no title e para o leitor de tela. */
+  recolhida?: boolean;
+  /** Chamado ao escolher uma pagina (no celular, fecha o menu). */
+  onIr?: () => void;
+}
+
+export function Navegacao({ recolhida = false, onIr }: NavegacaoProps) {
   const atual = usePathname();
 
   return (
-    <nav
-      aria-label="Principal"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2"
-    >
-      <div
-        role="group"
-        aria-label="Modo de ver"
-        className="flex rounded border border-linha-campo p-0.5 text-sm"
-      >
-        {MODOS.map(({ href, rotulo }) => {
-          const ativo = ativa(atual, href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={ativo ? "page" : undefined}
-              className={`rounded px-3 py-1 ${
-                ativo
-                  ? "bg-marca font-medium text-tinta"
-                  : "text-tinta-suave hover:bg-superficie-2 hover:text-tinta"
-              }`}
-            >
-              {rotulo}
-            </Link>
-          );
-        })}
-      </div>
-
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {ASSUNTOS.map(({ href, rotulo }) => {
+    <nav aria-label="Principal">
+      <ul className="flex flex-col gap-0.5">
+        {PAGINAS.map(({ href, rotulo, Icone }) => {
           const ativo = ativa(atual, href);
           return (
             <li key={href}>
               <Link
                 href={href}
+                onClick={onIr}
                 aria-current={ativo ? "page" : undefined}
-                className={`border-b-2 py-1 ${
-                  ativo
-                    ? "border-marca-forte font-medium text-tinta"
-                    : "border-transparent text-tinta-suave hover:text-tinta"
-                }`}
+                title={recolhida ? rotulo : undefined}
+                className={`flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 font-medium sm:min-h-[38px] ${
+                  recolhida ? "justify-center" : ""
+                } ${ativo ? "bg-tinta/10 text-tinta" : "text-tinta-suave hover:bg-tinta/10 hover:text-tinta"}`}
               >
-                {rotulo}
+                <Icone tamanho={18} />
+                <span className={recolhida ? "sr-only" : ""}>{rotulo}</span>
               </Link>
             </li>
           );

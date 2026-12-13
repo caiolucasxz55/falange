@@ -1,0 +1,126 @@
+"use client";
+
+import { useId, useState, useSyncExternalStore } from "react";
+
+import { useComandos } from "@/components/Comandos";
+import { Hamburguer, Interrogacao, Seta } from "@/components/icones";
+import { MenuUsuario } from "@/components/MenuUsuario";
+import { Navegacao } from "@/components/Navegacao";
+import { SeletorProjeto } from "@/components/SeletorProjeto";
+import { Botao } from "@/components/ui/Botao";
+import { BotaoIcone } from "@/components/ui/BotaoIcone";
+
+const CHAVE_RECOLHIDA = "falange_barra_recolhida";
+const DESKTOP = "(min-width: 768px)";
+
+function lerRecolhida(): boolean {
+  try {
+    return window.localStorage.getItem(CHAVE_RECOLHIDA) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function guardarRecolhida(valor: boolean): void {
+  try {
+    window.localStorage.setItem(CHAVE_RECOLHIDA, valor ? "1" : "0");
+  } catch {
+    // Sem onde guardar: recolhe so ate recarregar.
+  }
+}
+
+/** A tela e larga o bastante para a barra lateral (do md para cima). */
+function useDesktop(): boolean {
+  return useSyncExternalStore(
+    (avisar) => {
+      const consulta = window.matchMedia(DESKTOP);
+      consulta.addEventListener("change", avisar);
+      return () => consulta.removeEventListener("change", avisar);
+    },
+    () => window.matchMedia(DESKTOP).matches,
+    () => true,
+  );
+}
+
+interface BarraLateralProps {
+  /** Modo sem login: a pessoa quer entrar com uma conta. */
+  onEntrar: () => void;
+}
+
+/**
+ * A moldura da esquerda: marca, projeto, paginas e, no rodape, Ajuda e a
+ * conta. Recolhivel a icones (lembrado no navegador). No celular vira uma
+ * faixa no topo com um botao de menu, porque 232px nao cabem do lado.
+ */
+export function BarraLateral({ onEntrar }: BarraLateralProps) {
+  const { abrirAtalhos } = useComandos();
+  const desktop = useDesktop();
+  const [recolhidaGuardada, setRecolhidaGuardada] = useState(lerRecolhida);
+  const [menuAberto, setMenuAberto] = useState(false);
+  const idCorpo = useId();
+
+  // Recolher e coisa do desktop: no celular o menu abre sempre inteiro.
+  const recolhida = desktop && recolhidaGuardada;
+
+  function alternar() {
+    setRecolhidaGuardada((r) => {
+      guardarRecolhida(!r);
+      return !r;
+    });
+  }
+
+  return (
+    <aside
+      aria-label="Barra lateral"
+      className={`flex shrink-0 flex-col border-b border-linha bg-superficie md:sticky md:top-0 md:h-dvh md:border-r md:border-b-0 ${
+        recolhida ? "md:w-16" : "md:w-[232px]"
+      }`}
+    >
+      {/* Faixa da marca: as quatro bandas da paleta, na linha de cima. */}
+      <div aria-hidden="true" className="faixa-marca h-1 shrink-0" />
+
+      <div className={`flex items-center gap-2 px-3 py-2 md:pt-4 md:pb-3 ${recolhida ? "md:justify-center" : "justify-between"}`}>
+        <span className="text-lg font-bold text-tinta">
+          {recolhida ? <span title="Falange">F</span> : "Falange"}
+        </span>
+        <BotaoIcone
+          rotulo={menuAberto ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={menuAberto}
+          aria-controls={idCorpo}
+          onClick={() => setMenuAberto((a) => !a)}
+          className="md:hidden"
+        >
+          <Hamburguer tamanho={20} />
+        </BotaoIcone>
+      </div>
+
+      <div
+        id={idCorpo}
+        className={`${menuAberto ? "flex" : "hidden"} min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 md:flex`}
+      >
+        {!recolhida && <SeletorProjeto />}
+
+        <Navegacao recolhida={recolhida} onIr={() => setMenuAberto(false)} />
+
+        <div className="mt-auto flex flex-col gap-1 border-t border-linha pt-3">
+          <Botao
+            variante="fantasma"
+            onClick={abrirAtalhos}
+            title={recolhida ? "Ajuda" : undefined}
+            aria-keyshortcuts="Shift+?"
+            className={`px-2.5 ${recolhida ? "" : "justify-start"}`}
+          >
+            <Interrogacao tamanho={18} />
+            <span className={recolhida ? "sr-only" : "text-tinta-suave"}>Ajuda</span>
+          </Botao>
+          <MenuUsuario onEntrar={onEntrar} recolhida={recolhida} />
+          <div className={`hidden md:flex ${recolhida ? "justify-center" : "justify-end"}`}>
+            <BotaoIcone rotulo={recolhida ? "Abrir barra lateral" : "Recolher barra lateral"} onClick={alternar}>
+              <Seta para={recolhida ? "direita" : "esquerda"} tamanho={18} />
+            </BotaoIcone>
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}

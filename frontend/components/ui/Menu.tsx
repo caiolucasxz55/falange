@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
+import { Botao } from "@/components/ui/Botao";
 import { BotaoIcone } from "@/components/ui/BotaoIcone";
 
 export interface ItemMenu {
@@ -19,6 +20,18 @@ interface MenuProps {
   icone?: ReactNode;
   /** Abre para a esquerda (botao no canto direito). */
   alinharDireita?: boolean;
+  /** Abre para cima (botao no rodape). */
+  abrirAcima?: boolean;
+  /**
+   * Botao com conteudo visivel no lugar do icone (o menu do usuario: avatar,
+   * nome e papel). O nome acessivel passa a ser o conteudo, e `rotulo` so
+   * nomeia a lista.
+   */
+  gatilho?: ReactNode;
+  /** Texto acima dos itens, fora da lista de acoes (quem sou, o que posso). */
+  cabecalho?: ReactNode;
+  /** Para quem precisa devolver o foco ao botao depois (uma gaveta aberta pelo menu). */
+  refBotao?: RefObject<HTMLButtonElement | null>;
 }
 
 /**
@@ -26,10 +39,20 @@ interface MenuProps {
  * andam, Home e End vao aos extremos, Esc fecha e devolve o foco ao botao,
  * Tab fecha e segue. Clique fora fecha.
  */
-export function Menu({ rotulo, itens, icone, alinharDireita = false }: MenuProps) {
+export function Menu({
+  rotulo,
+  itens,
+  icone,
+  alinharDireita = false,
+  abrirAcima = false,
+  gatilho,
+  cabecalho,
+  refBotao,
+}: MenuProps) {
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
-  const botao = useRef<HTMLButtonElement>(null);
+  const interno = useRef<HTMLButtonElement>(null);
+  const botao = refBotao ?? interno;
   const lista = useRef<HTMLUListElement>(null);
   const id = useId();
 
@@ -64,30 +87,43 @@ export function Menu({ rotulo, itens, icone, alinharDireita = false }: MenuProps
   }
 
   return (
-    <div ref={caixa} className="relative inline-block">
-      <BotaoIcone
-        ref={botao}
-        rotulo={rotulo}
-        aria-haspopup="menu"
-        aria-expanded={aberto}
-        aria-controls={aberto ? id : undefined}
-        onClick={() => setAberto((a) => !a)}
-      >
-        {icone ?? (
-          <span aria-hidden className="text-lg leading-none">
-            &hellip;
-          </span>
-        )}
-      </BotaoIcone>
-      {aberto && (
-        <ul
-          ref={lista}
-          id={id}
-          role="menu"
-          aria-label={rotulo}
-          onKeyDown={teclado}
-          className={`absolute top-full z-20 mt-1 min-w-44 rounded-lg border border-linha bg-superficie p-1 shadow-lg ${alinharDireita ? "right-0" : "left-0"}`}
+    <div ref={caixa} className={`relative ${gatilho ? "block" : "inline-block"}`}>
+      {gatilho ? (
+        <Botao
+          ref={botao}
+          variante="fantasma"
+          aria-haspopup="menu"
+          aria-expanded={aberto}
+          aria-controls={aberto ? id : undefined}
+          onClick={() => setAberto((a) => !a)}
+          className="w-full justify-start px-2 text-left"
         >
+          {gatilho}
+        </Botao>
+      ) : (
+        <BotaoIcone
+          ref={botao}
+          rotulo={rotulo}
+          aria-haspopup="menu"
+          aria-expanded={aberto}
+          aria-controls={aberto ? id : undefined}
+          onClick={() => setAberto((a) => !a)}
+        >
+          {icone ?? (
+            <span aria-hidden className="text-lg leading-none">
+              &hellip;
+            </span>
+          )}
+        </BotaoIcone>
+      )}
+      {aberto && (
+        <div
+          className={`absolute z-20 min-w-44 rounded-lg border border-linha bg-superficie p-1 shadow-lg ${
+            abrirAcima ? "bottom-full mb-1" : "top-full mt-1"
+          } ${alinharDireita ? "right-0" : "left-0"} ${gatilho ? "w-max max-w-[min(18rem,calc(100vw-2rem))]" : ""}`}
+        >
+          {cabecalho && <div className="border-b border-linha px-3 pt-1.5 pb-2">{cabecalho}</div>}
+          <ul ref={lista} id={id} role="menu" aria-label={rotulo} onKeyDown={teclado}>
           {itens.map((item) => (
             <li key={item.rotulo} role="none">
               <button
@@ -107,7 +143,8 @@ export function Menu({ rotulo, itens, icone, alinharDireita = false }: MenuProps
               </button>
             </li>
           ))}
-        </ul>
+          </ul>
+        </div>
       )}
     </div>
   );

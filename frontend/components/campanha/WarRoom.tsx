@@ -132,12 +132,32 @@ export function WarRoom() {
   const campanha = atual?.dados ?? null;
   const tasks = useMemo(() => new Map((campanha?.tasks ?? []).map((t) => [t.id, t])), [campanha]);
   const taskSelecionada = selecionada === null ? null : (tasks.get(selecionada) ?? null);
+
+  // Esc fecha o resumo aberto, como fecha gaveta e paleta. So quando nenhum
+  // dialogo esta por cima: ali o Esc e dele.
+  const idAberta = taskSelecionada?.id ?? null;
+  useEffect(() => {
+    if (idAberta === null) return;
+    const id = idAberta;
+    function tecla(e: KeyboardEvent) {
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]") !== null) return;
+      fecharResumo(id);
+    }
+    document.addEventListener("keydown", tecla);
+    return () => document.removeEventListener("keydown", tecla);
+  }, [idAberta]);
   const conquistaAtual = conquista?.chave === chave ? conquista : null;
   // O aviso le a task de agora: reaberta depois de acender sai da lista, e
   // titulo editado aparece editado.
   const avisos = (conquistaAtual?.avisos ?? [])
     .map((id) => tasks.get(id))
     .filter((t): t is TaskDaCampanha => t !== undefined && t.estado === "conquistado");
+
+  function fecharResumo(id: number) {
+    // O foco volta ao hexagono que abriu o resumo.
+    document.querySelector<SVGGElement>(`[data-hex-task="${id}"]`)?.focus();
+    setSelecionada(null);
+  }
 
   return (
     <div data-modo="war-room" className="rounded-lg border border-linha bg-fundo p-4 text-tinta sm:p-6">
@@ -149,9 +169,11 @@ export function WarRoom() {
             O territorio e o trabalho do time. Quem conquista e o time: aqui nao ha placar por pessoa.
           </p>
         </div>
-        <label className="flex items-center gap-2 text-sm text-tinta-suave">
+        {/* min-w-0: no celular o nome de um marco longo nao estica a pagina. */}
+        <label className="flex w-full min-w-0 items-center gap-2 text-sm text-tinta-suave sm:w-auto">
           Campanha
           <Escolha
+            className="min-w-0 flex-1 sm:flex-none"
             value={marcoId ?? ""}
             onChange={(e) => {
               setMarcoId(e.target.value === "" ? null : Number(e.target.value));
@@ -290,11 +312,7 @@ export function WarRoom() {
               <ResumoTask
                 task={taskSelecionada}
                 rolar={peloTeclado}
-                onFechar={() => {
-                  // O foco volta ao hexagono que abriu o resumo.
-                  document.querySelector<SVGGElement>(`[data-hex-task="${taskSelecionada.id}"]`)?.focus();
-                  setSelecionada(null);
-                }}
+                onFechar={() => fecharResumo(taskSelecionada.id)}
               />
             )}
             <Legenda />

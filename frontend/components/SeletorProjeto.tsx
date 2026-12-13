@@ -64,17 +64,28 @@ export function SeletorProjeto() {
   }
 
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="flex w-full flex-col items-stretch gap-1">
       {podeGerir && projetos !== null ? (
-        <div className="flex items-center gap-2">
-          <Escolha value={atual.projeto.slug} onChange={(e) => trocar(e.target.value)} aria-label="Projeto">
+        <div className="flex flex-col items-stretch gap-1">
+          <Escolha
+            value={atual.projeto.slug}
+            onChange={(e) => trocar(e.target.value)}
+            aria-label="Projeto"
+            className="w-full"
+          >
             {projetos.map((p) => (
               <option key={p.id} value={p.slug}>
                 {p.nome}
               </option>
             ))}
           </Escolha>
-          <Botao variante="fantasma" tamanho="sm" aria-expanded={criando} onClick={() => setCriando((v) => !v)}>
+          <Botao
+            variante="fantasma"
+            tamanho="sm"
+            aria-expanded={criando}
+            onClick={() => setCriando((v) => !v)}
+            className="self-start"
+          >
             {criando ? "cancelar" : "novo projeto"}
           </Botao>
         </div>
@@ -122,7 +133,7 @@ function Novo({
   }
 
   return (
-    <form onSubmit={submeter} className="flex flex-wrap items-center gap-2">
+    <form onSubmit={submeter} className="flex flex-col items-stretch gap-2">
       <Entrada
         value={nome}
         onChange={(e) => setNome(e.target.value)}
@@ -141,7 +152,7 @@ function Novo({
         title="minusculas, digitos e hifen; sem hifen nas pontas"
         aria-label="slug (ex.: falange)"
       />
-      <Botao type="submit" variante="primario">
+      <Botao type="submit" variante="primario" className="self-start">
         Criar
       </Botao>
     </form>

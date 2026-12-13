@@ -139,6 +139,7 @@ export function PainelNotas({ onMudou, recarga = 0 }: PainelNotasProps) {
       {podeCriar && (
       <form onSubmit={registrar} className="mt-3 space-y-2">
         <AreaTexto
+          data-campo="nota-texto"
           required
           rows={3}
           minLength={5}

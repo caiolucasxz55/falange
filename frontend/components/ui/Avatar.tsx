@@ -7,9 +7,28 @@ export function iniciais(nome: string): string {
 
 /**
  * Circulo com as iniciais. O nome inteiro vai no title e para o leitor de
- * tela: as iniciais sozinhas nao dizem quem e.
+ * tela: as iniciais sozinhas nao dizem quem e. Com `decorativo`, o nome ja
+ * esta escrito ao lado, e repetir faria o leitor de tela dizer duas vezes.
  */
-export function Avatar({ nome, className = "" }: { nome: string; className?: string }) {
+export function Avatar({
+  nome,
+  decorativo = false,
+  className = "",
+}: {
+  nome: string;
+  decorativo?: boolean;
+  className?: string;
+}) {
+  if (decorativo) {
+    return (
+      <span
+        aria-hidden
+        className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-linha text-xs font-medium text-tinta ${className}`}
+      >
+        {iniciais(nome)}
+      </span>
+    );
+  }
   return (
     <span
       title={nome}

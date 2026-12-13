@@ -94,3 +94,112 @@ export function Escudo(props: IconeProps) {
     </Icone>
   );
 }
+
+/** Board: as colunas. */
+export function Colunas(props: IconeProps) {
+  return (
+    <Icone {...props}>
+      <rect x="3.5" y="4" width="5" height="16" rx="1.5" />
+      <rect x="10.5" y="4" width="5" height="11" rx="1.5" />
+      <rect x="17.5" y="4" width="3" height="7" rx="1.5" />
+    </Icone>
+  );
+}
+
+/** Evolucao: o grafico do ritmo. */
+export function Grafico(props: IconeProps) {
+  return (
+    <Icone {...props}>
+      <path d="M4 4v16h16" />
+      <path d="M8 15l3.5-4 3 2.5L20 7" />
+    </Icone>
+  );
+}
+
+/** IA e aprendizado. */
+export function Faisca(props: IconeProps) {
+  return (
+    <Icone {...props}>
+      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" />
+      <path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7L19 16z" />
+    </Icone>
+  );
+}
+
+/** Time: as pessoas. */
+export function Pessoas(props: IconeProps) {
+  return (
+    <Icone {...props}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" />
+      <path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c2 .7 3.2 2.4 3.5 5.2" />
+    </Icone>
+  );
+}
+
+/** Ajuda. */
+export function Interrogacao(props: IconeProps) {
+  return (
+    <Icone {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" />
+      <path d="M12 17.5h.01" />
+    </Icone>
+  );
+}
+
+/** Busca e paleta de comandos. */
+export function Lupa(props: IconeProps) {
+  return (
+    <Icone {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-4-4" />
+    </Icone>
+  );
+}
+
+/** Nova task. */
+export function Mais(props: IconeProps) {
+  return (
+    <Icone {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </Icone>
+  );
+}
+
+/** Notas. */
+export function Nota(props: IconeProps) {
+  return (
+    <Icone {...props}>
+      <path d="M5 4h14v11l-5 5H5z" />
+      <path d="M14 20v-5h5" />
+    </Icone>
+  );
+}
+
+/** Abrir o menu (celular). */
+export function Hamburguer(props: IconeProps) {
+  return (
+    <Icone {...props}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </Icone>
+  );
+}
+
+/** Recolher ou abrir a barra lateral: a seta aponta para onde ela vai. */
+export function Seta({ para = "esquerda", ...props }: IconeProps & { para?: "esquerda" | "direita" }) {
+  return (
+    <Icone {...props}>
+      <path d={para === "esquerda" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} />
+    </Icone>
+  );
+}
+
+/** Projeto (troca de projeto na paleta). */
+export function Pasta(props: IconeProps) {
+  return (
+    <Icone {...props}>
+      <path d="M3.5 6.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+    </Icone>
+  );
+}

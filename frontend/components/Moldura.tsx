@@ -3,14 +3,19 @@
 import { useState, type ReactNode } from "react";
 
 import { AtualizacaoProvider } from "@/components/Atualizacao";
-import { Cabecalho } from "@/components/Cabecalho";
+import { BarraLateral } from "@/components/BarraLateral";
+import { ComandosProvider } from "@/components/Comandos";
+import { ListaAtalhos } from "@/components/ListaAtalhos";
 import { Login } from "@/components/Login";
+import { Paleta } from "@/components/Paleta";
 import { SessaoProvider, useSessao } from "@/components/SessaoProvider";
+import { Topo } from "@/components/Topo";
 
 /**
- * O que toda rota tem em volta: a sessao, o portao de login e o cabecalho.
+ * O que toda rota tem em volta: a sessao, o portao de login, a barra
+ * lateral, o topo da pagina, a paleta de comandos e os atalhos.
  *
- * Fica no layout raiz para a sessao e o cabecalho sobreviverem a navegacao:
+ * Fica no layout raiz para a sessao e a moldura sobreviverem a navegacao:
  * trocar de /evolucao para / nao busca /eu de novo nem pisca o login.
  */
 export function Moldura({ children }: { children: ReactNode }) {
@@ -48,10 +53,19 @@ function Portao({ children }: { children: ReactNode }) {
 
   return (
     <AtualizacaoProvider>
-      <div className="mx-auto w-full max-w-[90rem] px-4 py-8">
-        <Cabecalho onEntrar={() => setQuerEntrar(true)} />
-        <main>{children}</main>
-      </div>
+      <ComandosProvider>
+        <div className="flex min-h-dvh flex-col md:flex-row">
+          <BarraLateral onEntrar={() => setQuerEntrar(true)} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header>
+              <Topo />
+            </header>
+            <main className="min-w-0 flex-1 px-4 py-6 md:px-6">{children}</main>
+          </div>
+        </div>
+        <Paleta />
+        <ListaAtalhos />
+      </ComandosProvider>
     </AtualizacaoProvider>
   );
 }
