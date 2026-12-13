@@ -9,7 +9,7 @@ logo abaixo, com o porque ao lado.
 """
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Mapping, Optional
 
 from backend.dominio import grafo
 
@@ -45,7 +45,8 @@ DIAS_PRAZO_PROXIMO = 7
 # Acima disso, "muita coisa e alta" deixa de ser prioridade e vira ruido.
 LIMITE_INFLACAO = 0.4
 
-# Dias em em_andamento sem concluir ate virar sinal de trabalho parado.
+# Dias em em_andamento sem concluir ate virar sinal de trabalho parado:
+# parada e passar DISTO (5 dias e 1 hora ja e), contado com fracao.
 DIAS_PARADA = 5
 
 _ABERTAS = ("aberta", "em_andamento")
@@ -69,6 +70,34 @@ def _dias(de: Optional[datetime], ate: datetime) -> float:
     if de is None:
         return 0.0
     return max(0.0, (ate - de).total_seconds() / 86400)
+
+
+def dias_em_andamento(
+    task: dict, agora: datetime, retomadas: Optional[Mapping[int, datetime]] = None
+) -> Optional[float]:
+    """Dias (com fracao) desde que a task foi, de novo, para em_andamento.
+
+    A regra unica de "trabalho parado", usada pelo alerta daqui e pelas
+    frentes paradas do war room: parada e em andamento, NAO bloqueada (a
+    que espera dependencia e fortaleza, nao esquecida -- quem filtra e
+    quem chama, porque o bloqueio vem do grafo) e com
+    `dias_em_andamento > DIAS_PARADA`.
+
+    Conta da ULTIMA ida para em_andamento (`retomadas`, dos eventos), nao
+    do `iniciada_em`, que guarda so a primeira: reabrir e retomar hoje zera
+    a contagem. Sem evento (task de antes da tabela), vale o `iniciada_em`.
+
+    Para mostrar, use os dias COMPLETOS com "mais de": 5,4 dias e "ha mais
+    de 5 dias", que e verdade e concorda com o limite.
+
+    None se a task nao esta em andamento ou nao se sabe quando comecou.
+    """
+    if _texto(task.get("status")) != "em_andamento":
+        return None
+    desde = (retomadas or {}).get(task["id"]) or task.get("iniciada_em")
+    if not isinstance(desde, datetime):
+        return None
+    return _dias(desde, agora)
 
 
 def _dependentes_transitivos(
@@ -165,6 +194,7 @@ def ranquear(
     responsavel: Optional[str] = None,
     arestas: Optional[list[tuple[int, int]]] = None,
     marcos: Optional[list[dict]] = None,
+    retomadas: Optional[Mapping[int, datetime]] = None,
 ) -> dict[str, Any]:
     """Ordena o que da para fazer agora e explica cada escolha.
 
@@ -277,21 +307,21 @@ def ranquear(
         )
 
     for task in tasks:
-        if task.get("status") != "em_andamento":
+        parada = dias_em_andamento(task, agora, retomadas)
+        # Bloqueada espera dependencia: o alerta seria sobre a outra task.
+        if parada is None or parada <= DIAS_PARADA or grafo.bloqueada(arestas, task["id"], concluidas):
             continue
-        parada = _dias(task.get("iniciada_em"), agora)
-        if task.get("iniciada_em") is not None and parada > DIAS_PARADA:
-            alertas.append(
-                {
-                    "tipo": "parada",
-                    "task_id": task["id"],
-                    "mensagem": (
-                        f"#{task['id']} esta em andamento ha {int(parada)} dias; "
-                        "trabalho parado ou esquecido"
-                    ),
-                    "tasks_afetadas": [task["id"]],
-                }
-            )
+        alertas.append(
+            {
+                "tipo": "parada",
+                "task_id": task["id"],
+                "mensagem": (
+                    f"#{task['id']} esta em andamento ha mais de {int(parada)} dias; "
+                    "trabalho parado ou esquecido"
+                ),
+                "tasks_afetadas": [task["id"]],
+            }
+        )
 
     # Marco com a data chegando e task aberta: a soma de trabalho restante
     # mora em `dominio/previsao.py`; aqui o alerta e mais simples de

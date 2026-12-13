@@ -21,10 +21,10 @@ O war room e o modo COLETIVO de ver o trabalho. As regras sao as do Falange
 
 from datetime import datetime
 from math import floor
-from typing import Any, Iterator, Optional
+from typing import Any, Iterator, Mapping, Optional
 
 from backend.dominio.calibracao import AMOSTRA_MINIMA
-from backend.dominio.priorizacao import DIAS_PARADA
+from backend.dominio.priorizacao import DIAS_PARADA, dias_em_andamento
 
 # Uma regiao por bloco, sempre as quatro e nesta ordem: a tela desenha o mapa
 # no mesmo lugar toda vez, e regiao sem task aparece vazia em vez de sumir.
@@ -144,12 +144,6 @@ def espiral() -> Iterator[tuple[int, int]]:
         k += 1
 
 
-def _dias(de: Any, ate: datetime) -> Optional[float]:
-    if not isinstance(de, datetime):
-        return None
-    return (ate - de).total_seconds() / 86400
-
-
 def _pct(parte: int, todo: int) -> float:
     return round(100 * parte / todo, 1) if todo else 0.0
 
@@ -159,6 +153,7 @@ def montar(
     calibracao: Optional[dict],
     agora: datetime,
     concluidas: Optional[set[int]] = None,
+    retomadas: Optional[Mapping[int, datetime]] = None,
 ) -> dict:
     """O mapa da campanha: hexagonos por regiao, contas e o resumo das tasks.
 
@@ -171,6 +166,9 @@ def montar(
     % conquistado = hexagonos conquistados / hexagonos da regiao. Como o
     hexagono e trabalho (classe medida contra a PP), a porcentagem e de
     trabalho, nao de quantidade de task.
+
+    `retomadas`: a ultima ida de cada task para em_andamento (eventos);
+    e dela que contam os dias de uma frente parada.
 
     `concluidas`: ids concluidos do projeto. "Mais travam" conta so quem
     ainda espera -- o `travando` do grafo lista todo dependente, inclusive
@@ -208,13 +206,14 @@ def montar(
                 )
             contagem[meu_estado] += n
 
-            # Frente parada: em andamento ha mais de DIAS_PARADA, a mesma
-            # regra do alerta da priorizacao (um numero so para "parada").
-            dias = _dias(task.get("iniciada_em"), agora)
-            if _texto(task.get("status")) == "em_andamento" and dias is not None and dias > DIAS_PARADA:
-                frentes_paradas.append(
-                    {"task_id": task["id"], "titulo": task.get("titulo", ""), "dias": int(dias)}
-                )
+            # Frente parada: a mesma regra do alerta da priorizacao (um numero
+            # so para "parada"), contada da ultima retomada. So frente EM
+            # COMBATE: a bloqueada e fortaleza no mapa, e parada por esperar
+            # outra task nao e frente esquecida.
+            dias = dias_em_andamento(task, agora, retomadas)
+            if meu_estado == EM_COMBATE and dias is not None and dias > DIAS_PARADA:
+                # Dias COMPLETOS: a tela le "ha mais de N dias".
+                frentes_paradas.append({"task_id": task["id"], "titulo": task.get("titulo", ""), "dias": int(dias)})
 
             travando = [t for t in (task.get("travando") or []) if t not in concluidas]
             if travando and _texto(task.get("status")) != "concluida":

@@ -56,7 +56,13 @@ export function BarrasRegiao({ campanha }: { campanha: Campanha }) {
             <div
               className="mt-1 flex h-2 overflow-hidden rounded-sm bg-linha"
               role="img"
-              aria-label={`${NOME_REGIAO[r.bloco]}: ${r.pct_conquistado}% conquistado, ${r.pct_sem_prova}% sem prova`}
+              // Regiao sem task nao tem porcentagem: "0% conquistado" seria
+              // narrar uma frente que nem existe nesta campanha.
+              aria-label={
+                r.total === 0
+                  ? `${NOME_REGIAO[r.bloco]}: sem task`
+                  : `${NOME_REGIAO[r.bloco]}: ${r.pct_conquistado}% conquistado, ${r.pct_sem_prova}% sem prova`
+              }
             >
               <span className={COR_REGIAO[r.bloco].barra} style={{ width: `${r.pct_conquistado}%` }} />
               <span
@@ -119,7 +125,7 @@ export function FrentesParadas({ campanha }: { campanha: Campanha }) {
           {paradas.map((f) => (
             <li key={f.task_id} className="text-tinta">
               <span className="text-tinta-suave">#{f.task_id}</span> {f.titulo}
-              <span className="text-tinta-suave"> - {f.dias} dias em combate</span>
+              <span className="text-tinta-suave"> - mais de {f.dias} dias em combate</span>
             </li>
           ))}
         </ul>

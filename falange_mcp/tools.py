@@ -1166,7 +1166,8 @@ def _regiao_do_boletim(r: dict) -> dict:
         "pct_sem_prova": r["pct_sem_prova"],
         "hexagonos": r["total"],
         "hexagonos_por_estado": r["contagem"],
-        # Em combate ha mais de `dias_parada` dias sem andar.
+        # Em combate ha mais de `dias_parada` dias desde a ultima retomada;
+        # `dias` sao os COMPLETOS: diga "ha mais de N dias".
         "frentes_paradas": r["frentes_paradas"],
         # O que ainda segura outras tasks (fortaleza ou ainda aberta).
         "mais_travam": r["mais_travam"],
@@ -1176,7 +1177,8 @@ def _regiao_do_boletim(r: dict) -> dict:
 def situacao_da_campanha(marco_id: int | None = None) -> dict:
     """A campanha do war room, para narrar em tom de boletim de guerra.
 
-    Sem `marco_id`, o projeto inteiro; com ele, so as tasks daquele marco.
+    Sem `marco_id` (ou com 0, como no `criar_task`), o projeto inteiro;
+    com ele, so as tasks daquele marco.
     O territorio e trabalho: cada regiao e um bloco (frontend, backend,
     infra, seguranca), e `pct_conquistado` e a parte do trabalho concluida
     COM prova em todo criterio. `pct_sem_prova` (concluida sem prova) fica
@@ -1195,7 +1197,11 @@ def situacao_da_campanha(marco_id: int | None = None) -> dict:
     Cada numero e copiado da resposta de GET /campanha; esta tool so
     escolhe os campos (sem as coordenadas dos hexagonos, que sao da tela).
     """
-    params = {"marco_id": marco_id} if marco_id is not None else None
+    if marco_id is not None and marco_id < 0:
+        return {"erro": "marco_id: use o id do marco, ou 0 para o projeto inteiro"}
+    # 0 e "sem marco" nas outras tools; aqui, o projeto inteiro. O backend
+    # recusaria 0 com 422.
+    params = {"marco_id": marco_id} if marco_id else None
     campanha = _pedir("GET", "/campanha", params=params)
     if isinstance(campanha, dict) and campanha.get("erro"):
         return campanha

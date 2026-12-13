@@ -85,7 +85,16 @@ async def priorizacao(
         for m in await repo_marcos.listar(session, projeto.id)
     ]
     saida = ranquear(
-        tasks, datetime.now(timezone.utc), cargas, responsavel, arestas, marcos
+        tasks,
+        datetime.now(timezone.utc),
+        cargas,
+        responsavel,
+        arestas,
+        marcos,
+        # O alerta "parada" conta da ultima retomada, nao do primeiro inicio.
+        await repo_eventos.retomadas(
+            session, projeto.id, [t["id"] for t in tasks if t["status"] == "em_andamento"]
+        ),
     )
 
     if bloco is not None:

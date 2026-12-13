@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 from enum import Enum
 
-from backend.dominio.priorizacao import PESOS, ranquear
+from backend.dominio.priorizacao import PESOS, dias_em_andamento, ranquear
 
 AGORA = datetime(2026, 10, 4, 12, 0, tzinfo=timezone.utc)
 
@@ -147,6 +147,43 @@ def test_alerta_de_parada_so_depois_de_cinco_dias():
     ]
     alerta = [a for a in ranquear(antiga, AGORA)["alertas"] if a["tipo"] == "parada"]
     assert alerta and "6 dias" in alerta[0]["mensagem"]
+
+
+def test_parada_conta_da_ultima_retomada():
+    """Reaberta e retomada hoje nao e parada, mesmo com `iniciada_em` velho.
+
+    `iniciada_em` guarda o PRIMEIRO inicio; quem diz a retomada sao os
+    eventos (`retomadas`). Sem evento, vale o `iniciada_em`.
+    """
+    reaberta = [task(1, status="em_andamento", iniciada_em=AGORA - timedelta(days=30))]
+    hoje = {1: AGORA - timedelta(hours=2)}
+    assert "parada" not in tipos(ranquear(reaberta, AGORA, retomadas=hoje))
+    assert "parada" in tipos(ranquear(reaberta, AGORA))
+    assert dias_em_andamento(reaberta[0], AGORA, hoje) < 1  # 2 horas
+
+
+def test_parada_passa_de_cinco_dias_e_diz_mais_de():
+    """O limite e 5 dias com fracao; o texto diz os completos com "mais de".
+
+    5,4 dias ja e parada (o limite nao virou 6 por arredondar), e a
+    mensagem diz "ha mais de 5 dias", que e verdade.
+    """
+    quase = task(1, status="em_andamento", iniciada_em=AGORA - timedelta(days=5.4))
+    assert dias_em_andamento(quase, AGORA) == 5.4
+    alerta = [a for a in ranquear([quase], AGORA)["alertas"] if a["tipo"] == "parada"]
+    assert alerta and "ha mais de 5 dias" in alerta[0]["mensagem"]
+    assert dias_em_andamento(task(2, status="aberta", iniciada_em=AGORA), AGORA) is None
+
+
+def test_bloqueada_nao_e_parada():
+    """Espera dependencia: e fortaleza no war room, e aqui tambem fica fora."""
+    velha = AGORA - timedelta(days=30)
+    tasks = [
+        task(1, status="aberta"),
+        task(2, status="em_andamento", iniciada_em=velha),
+    ]
+    assert "parada" not in tipos(ranquear(tasks, AGORA, arestas=arestas((2, 1))))
+    assert "parada" in tipos(ranquear(tasks, AGORA))
 
 
 def test_sobrecarga_vira_aviso_sem_mexer_no_score():

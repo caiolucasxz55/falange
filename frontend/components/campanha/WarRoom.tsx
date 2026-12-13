@@ -63,12 +63,21 @@ export function WarRoom() {
   // nao, senao no celular cada clique arrasta para baixo do mapa.
   const [peloTeclado, setPeloTeclado] = useState(false);
   const chave = String(marcoId);
+  // Abertos primeiro; fechados no fim, marcados.
+  const opcoesMarco = [...marcos.filter((m) => m.fechado_em === null), ...marcos.filter((m) => m.fechado_em !== null)];
+  // O escolhido sempre tem opcao: sem ela, o select mostraria "projeto
+  // inteiro" com o mapa ainda sendo o do marco (apagado em outra aba, ou
+  // lista que ainda nao chegou).
+  const semOpcao = marcoId !== null && !marcos.some((m) => m.id === marcoId);
 
   // A lista de marcos acompanha o polling: marco criado ou fechado em
-  // outra aba aparece no seletor sem recarregar a pagina.
+  // outra aba aparece no seletor sem recarregar a pagina. Fechados tambem:
+  // a campanha de uma entrega encerrada e a que mostra o veredito
+  // "concluido", e fechar o marco na outra aba nao pode tirar o seletor
+  // do lugar.
   useEffect(() => {
     let ativo = true;
-    listarMarcos(false)
+    listarMarcos(true)
       .then((lista) => ativo && setMarcos(lista))
       .catch(() => {}); // sem lista nova, fica a que ja estava
     return () => {
@@ -153,9 +162,15 @@ export function WarRoom() {
             <option value="" className="bg-superficie text-tinta">
               projeto inteiro
             </option>
-            {marcos.map((m) => (
+            {semOpcao && (
+              <option value={marcoId} className="bg-superficie text-tinta">
+                marco #{marcoId}
+              </option>
+            )}
+            {opcoesMarco.map((m) => (
               <option key={m.id} value={m.id} className="bg-superficie text-tinta">
                 {m.nome}
+                {m.fechado_em !== null ? " (fechado)" : ""}
               </option>
             ))}
           </select>
@@ -238,7 +253,9 @@ export function WarRoom() {
                       {NOME_REGIAO[r.bloco]}
                     </h3>
                     <span className="text-xs text-tinta-suave">
-                      {r.tasks} {r.tasks === 1 ? "task" : "tasks"} - {r.pct_conquistado}%
+                      {r.total === 0
+                        ? "sem task"
+                        : `${r.tasks} ${r.tasks === 1 ? "task" : "tasks"} - ${r.pct_conquistado}%`}
                     </span>
                   </div>
                   {r.total > 0 && r.contagem.conquistado === r.total && (

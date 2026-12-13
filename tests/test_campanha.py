@@ -308,6 +308,29 @@ def test_frente_parada_e_as_que_mais_travam():
     assert [t["task_id"] for t in r["mais_travam"]] == [4, 3]
 
 
+def test_frente_parada_so_em_combate_e_da_ultima_retomada():
+    """Fortaleza nao e frente parada; retomada recente zera a contagem."""
+    velha = AGORA - timedelta(days=30)
+    mapa = montar(
+        [
+            task(1, status="em_andamento", iniciada_em=velha),
+            task(2, status="em_andamento", iniciada_em=velha, bloqueada=True),
+            task(3, status="em_andamento", iniciada_em=velha),
+            task(4, status="em_andamento", iniciada_em=AGORA - timedelta(days=DIAS_PARADA + 0.4)),
+        ],
+        None,
+        AGORA,
+        retomadas={3: AGORA - timedelta(days=1)},
+    )
+    r = regiao(mapa, "backend")
+    # 2: bloqueada (fortaleza no mapa); 3: retomada ontem. A 4, com 5,4
+    # dias, passa do limite e sai com os dias completos ("mais de 5").
+    assert r["frentes_paradas"] == [
+        {"task_id": 1, "titulo": "task 1", "dias": 30},
+        {"task_id": 4, "titulo": "task 4", "dias": DIAS_PARADA},
+    ]
+
+
 def test_mais_travam_nao_conta_dependente_ja_concluido():
     # A trava 3 tasks ja concluidas; E trava 1 que ainda espera.
     mapa = montar(

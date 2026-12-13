@@ -241,11 +241,15 @@ def test_situacao_da_campanha_repassa_o_marco(monkeypatch):
 
     tools.situacao_da_campanha(marco_id=3)
     tools.situacao_da_campanha()
+    tools.situacao_da_campanha(marco_id=0)  # 0 = sem marco, como no criar_task
 
     assert chamadas == [
         ("GET", "/campanha", {"marco_id": 3}),
         ("GET", "/campanha", None),
+        ("GET", "/campanha", None),
     ]
+    assert "erro" in tools.situacao_da_campanha(marco_id=-1)
+    assert len(chamadas) == 3
 
 
 def test_situacao_da_campanha_devolve_o_erro_do_backend(monkeypatch):

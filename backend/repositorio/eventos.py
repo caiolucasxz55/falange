@@ -7,9 +7,9 @@ descrever algo que nunca foi.
 """
 
 from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.models import Evento, TipoEvento
@@ -71,7 +71,36 @@ async def contar(session: AsyncSession, projeto_id: int) -> int:
     em vez de desenhar um grafico de quase nada e parecer que o time nao
     fez nada.
     """
-    from sqlalchemy import func
-
     q = select(func.count(Evento.id)).where(Evento.projeto_id == projeto_id)
     return int((await session.scalar(q)) or 0)
+
+
+async def retomadas(
+    session: AsyncSession, projeto_id: int, task_ids: Iterable[int]
+) -> dict[int, datetime]:
+    """A ULTIMA ida de cada task para em_andamento, pelos eventos de status.
+
+    `iniciada_em` guarda so o primeiro inicio: uma task reaberta e
+    retomada hoje parecia "em andamento ha semanas". Task mexida antes de
+    a tabela de eventos existir nao aparece aqui -- quem le cai no
+    `iniciada_em`, que e o que se sabe dela.
+
+    So das `task_ids` pedidas (quem esta em andamento agora): a rota roda a
+    cada polling do war room, e agregar todo evento de status do projeto
+    seria varrer a tabela que mais cresce no banco. Filtrar por task usa o
+    indice de `task_id`.
+    """
+    ids = list(task_ids)
+    if not ids:
+        return {}
+    q = (
+        select(Evento.task_id, func.max(Evento.criado_em))
+        .where(
+            Evento.projeto_id == projeto_id,
+            Evento.tipo == TipoEvento.task_mudou_status,
+            Evento.task_id.in_(ids),
+            Evento.dados["para"].astext == "em_andamento",
+        )
+        .group_by(Evento.task_id)
+    )
+    return {task_id: quando for task_id, quando in (await session.execute(q)).all()}

@@ -18,6 +18,7 @@ from backend.dominio.calibracao import calibrar
 from backend.models import Projeto, Status
 from backend.repositorio import criterios as repo_criterios
 from backend.repositorio import dependencias as repo_deps
+from backend.repositorio import eventos as repo_eventos
 from backend.repositorio import marcos as repo_marcos
 from backend.repositorio import tasks as repo_tasks
 from backend.rotas.montagem import montar_tasks
@@ -66,6 +67,9 @@ async def campanha(
         calibracao,
         datetime.now(timezone.utc),
         concluidas,
+        await repo_eventos.retomadas(
+            session, projeto.id, [t.id for t in da_campanha if t.status == Status.em_andamento]
+        ),
     )
     saida["marco"] = (
         None
