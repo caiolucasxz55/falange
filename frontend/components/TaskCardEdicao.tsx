@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 
+import { AvisoMarcos, marcoDoSelect, OpcoesMarco, useMarcos } from "@/components/SeletorMarco";
 import { useSessao } from "@/components/SessaoProvider";
 
 import {
@@ -25,6 +26,7 @@ interface Campos {
   bloco: Bloco;
   prioridade: Prioridade;
   responsavel: string;
+  marco_id: number | null;
 }
 
 interface TaskCardEdicaoProps {
@@ -46,6 +48,11 @@ export function TaskCardEdicao({
   const { pode } = useSessao();
   const podePriorizar = pode("definir_prioridade");
   const podeAtribuir = pode("atribuir_responsavel");
+  const marcos = useMarcos();
+  // O marco de quando o formulario abriu. Comparar com `task.marco_id` nao
+  // serve: o polling troca a prop com o formulario aberto, e a troca feita
+  // em outra aba pareceria mudanca daqui e seria desfeita ao salvar.
+  const [marcoInicial] = useState(task.marco_id);
   const [campos, setCampos] = useState<Campos>({
     titulo: task.titulo,
     descricao: task.descricao,
@@ -53,6 +60,7 @@ export function TaskCardEdicao({
     bloco: task.bloco,
     prioridade: task.prioridade,
     responsavel: task.responsavel ?? "",
+    marco_id: task.marco_id,
   });
 
   function atualizar<K extends keyof Campos>(campo: K, valor: Campos[K]) {
@@ -69,6 +77,9 @@ export function TaskCardEdicao({
       prioridade: campos.prioridade,
       // "" chega na api como null e desatribui.
       responsavel: campos.responsavel.trim(),
+      // So quando o dev mudou aqui: reenviar o marco de sempre devolveria
+      // ao antigo a task que trocou de marco em outra aba.
+      ...(campos.marco_id !== marcoInicial ? { marco_id: campos.marco_id } : {}),
     });
   }
 
@@ -152,6 +163,15 @@ export function TaskCardEdicao({
         className={estilo}
         aria-label="Responsavel"
       />
+      <select
+        value={campos.marco_id ?? ""}
+        onChange={(e) => atualizar("marco_id", marcoDoSelect(e.target.value))}
+        className={estilo}
+        aria-label="Marco"
+      >
+        <OpcoesMarco marcos={marcos.marcos} valor={campos.marco_id} />
+      </select>
+      <AvisoMarcos falhou={marcos.falhou} marcos={marcos.marcos} />
       <div className="flex gap-2">
         <button
           type="submit"

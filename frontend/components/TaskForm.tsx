@@ -3,6 +3,7 @@
 import { type FormEvent, useState } from "react";
 
 import { criarTask, mensagemDoErro } from "@/lib/api";
+import { AvisoMarcos, marcoDoSelect, OpcoesMarco, useMarcos } from "@/components/SeletorMarco";
 import { useSessao } from "@/components/SessaoProvider";
 import {
   BLOCOS,
@@ -24,6 +25,7 @@ interface Campos {
   bloco: Bloco;
   prioridade: Prioridade;
   responsavel: string;
+  marco_id: number | null;
 }
 
 const CAMPOS_INICIAIS: Campos = {
@@ -33,6 +35,7 @@ const CAMPOS_INICIAIS: Campos = {
   bloco: "backend",
   prioridade: "media",
   responsavel: "",
+  marco_id: null,
 };
 
 interface TaskFormProps {
@@ -46,6 +49,7 @@ export function TaskForm({ onCriada }: TaskFormProps) {
   const { pode } = useSessao();
   const podePriorizar = pode("definir_prioridade");
   const podeAtribuir = pode("atribuir_responsavel");
+  const marcos = useMarcos();
   const [campos, setCampos] = useState<Campos>(CAMPOS_INICIAIS);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -69,6 +73,7 @@ export function TaskForm({ onCriada }: TaskFormProps) {
         bloco: campos.bloco,
         prioridade: campos.prioridade,
         responsavel: campos.responsavel.trim() || null,
+        marco_id: campos.marco_id,
       });
       setCampos(CAMPOS_INICIAIS);
       setCriadaId(task.id);
@@ -189,6 +194,20 @@ export function TaskForm({ onCriada }: TaskFormProps) {
             Seu papel atribui a si mesmo ou deixa sem responsavel.
           </span>
         )}
+      </label>
+
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium text-tinta">
+          Marco <span className="font-normal text-tinta-suave">(opcional)</span>
+        </span>
+        <select
+          value={campos.marco_id ?? ""}
+          onChange={(e) => atualizar("marco_id", marcoDoSelect(e.target.value))}
+          className={estiloCampo}
+        >
+          <OpcoesMarco marcos={marcos.marcos} valor={campos.marco_id} />
+        </select>
+        <AvisoMarcos falhou={marcos.falhou} marcos={marcos.marcos} />
       </label>
 
       {erro && (

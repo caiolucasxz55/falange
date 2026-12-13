@@ -176,16 +176,25 @@ def criar_task(
     prioridade: str = "media",
     responsavel: str | None = None,
     criterios: list[str] | None = None,
+    marco_id: int | None = None,
 ) -> dict:
     """Cria uma task. estimativa: PP/P/M/G. bloco: frontend/backend/infra/seguranca.
 
     prioridade: alta/media/baixa (padrao media).
+
+    marco_id: a entrega em que a task entra, quando o dev disser ("essa e
+    da entrega de janeiro"). Os ids estao em `marcos` do `ver_evolucao`
+    (so os abertos). Marco fechado o backend aceita, mas a tela nem
+    oferece: confirme com o dev antes de usar um. Voce transcreve, nao
+    escolhe a entrega; criar marco e da tela. 0 ou omitido: sem marco.
 
     criterios: de 1 a 5 criterios de aceite, 10 a 200 chars cada -- como se
     SABE que a task acabou. Cada um tem de ser observavel ("o login com
     token vencido retorna 401"), nao intencao ("funcionar bem"). Passe pelo
     `validar_task` antes: ele reprova criterio que so promete qualidade.
     """
+    if marco_id is not None and marco_id < 0:
+        return {"erro": "marco_id: use o id do marco, ou 0 para sem marco"}
     estimativa = _canonizar(estimativa, ESTIMATIVAS)
     bloco = _canonizar(bloco, BLOCOS)
     prioridade = _canonizar(prioridade, PRIORIDADES)
@@ -208,6 +217,8 @@ def criar_task(
             "prioridade": prioridade,
             "responsavel": responsavel,
             "criterios": criterios or [],
+            # 0 e "sem marco", como no `editar_task` (id comeca em 1).
+            "marco_id": marco_id or None,
             # `origem` nao vai no corpo: o backend deriva do header
             # X-Falange-Fonte, para a autoria nao ser forjavel.
         },
@@ -302,11 +313,18 @@ def editar_task(
     bloco: str | None = None,
     prioridade: str | None = None,
     responsavel: str | None = None,
+    marco_id: int | None = None,
 ) -> dict:
     """Corrige campos de uma task existente. So os campos enviados mudam.
 
     Para remover o responsavel, passe responsavel="" (string vazia).
+
+    marco_id: poe a task num marco (ids em `marcos` do `ver_evolucao`, so
+    os abertos; marco fechado o backend aceita, mas confirme com o dev);
+    marco_id=0 tira a task do marco.
     """
+    if marco_id is not None and marco_id < 0:
+        return {"erro": "marco_id: use o id do marco, ou 0 para tirar do marco"}
     estimativa = _canonizar(estimativa, ESTIMATIVAS)
     bloco = _canonizar(bloco, BLOCOS)
     prioridade = _canonizar(prioridade, PRIORIDADES)
@@ -333,6 +351,9 @@ def editar_task(
     # desatribuir, porque None significa "campo nao enviado".
     if responsavel is not None:
         campos["responsavel"] = responsavel or None
+    # Mesma ideia com o marco: None e "nao mexe", 0 e "tira" (id comeca em 1).
+    if marco_id is not None:
+        campos["marco_id"] = marco_id or None
     if not campos:
         return {"erro": "informe ao menos um campo para alterar"}
     return _pedir("PATCH", f"/tasks/{task_id}", json=campos)

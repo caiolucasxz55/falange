@@ -59,7 +59,7 @@ function textoTravada(travadaPor: number[], fora: number[]): string {
 
 interface TaskCardProps {
   task: Task;
-  /** Quantas tasks carregadas esta aqui esta travando. */
+  /** Quantas tasks ainda esperam por esta (no projeto inteiro, nao so no carregado). */
   travando: number;
   /**
    * Status das tasks carregadas no board, para dizer QUAL dependencia ainda

@@ -75,8 +75,13 @@ export interface Task {
   autor_id: number | null;
   /** De quem esta task depende. Pode ser mais de uma. */
   depende_de: number[];
-  /** Quem depende desta task. */
+  /** Quem depende desta task (o grafo cru, inclusive quem ja acabou). */
   travando: number[];
+  /**
+   * Quem ainda espera por ela: `travando` sem os concluidos, e vazio se esta
+   * ja acabou. Calculado sobre o projeto inteiro, entao nao depende do filtro.
+   */
+  esperando: number[];
   /** Derivada: tem alguma dependencia ainda nao concluida. */
   bloqueada: boolean;
   /** Como se sabe que acabou. Vazia nas tasks antigas, sem criterio escrito. */
@@ -107,6 +112,8 @@ export interface Task {
   criterios_alterados_apos_inicio: AlteracaoCriterio[];
   /** Derivada pelo backend a partir de quem chamou; nao e declaravel. */
   origem: Origem;
+  /** A entrega em que a task entra; null fora de marco. */
+  marco_id: number | null;
 }
 
 /** Uma mudanca de criterio feita com a task ja andando (AlteracaoCriterioOut). */
@@ -133,6 +140,7 @@ export interface NovaTask {
   responsavel?: string | null;
   /** De 1 a 5, 10 a 200 chars cada. A tela ainda nao envia. */
   criterios?: string[];
+  marco_id?: number | null;
 }
 
 /** Campos que o board consegue editar de uma task existente. */
@@ -144,6 +152,8 @@ export interface EdicaoTask {
   prioridade?: Prioridade;
   /** "" remove o responsavel, mesma convencao da tool do MCP. */
   responsavel?: string;
+  /** null tira a task do marco. */
+  marco_id?: number | null;
 }
 
 /** Filtros do topo do board. Vazio = sem filtro. */

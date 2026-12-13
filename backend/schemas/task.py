@@ -94,6 +94,9 @@ class TaskOut(BaseModel):
     # dependencia nao concluida: nao ha estado para ficar desatualizado.
     depende_de: list[int] = Field(default_factory=list)
     travando: list[int] = Field(default_factory=list)
+    # Dos que estao em `travando`, quem ainda espera: sem os concluidos, e
+    # vazio se esta task ja acabou. E o "travando N" do card.
+    esperando: list[int] = Field(default_factory=list)
     bloqueada: bool = False
 
     # Como se sabe que a task acabou. Vazia nas tasks antigas em que a

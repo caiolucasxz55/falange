@@ -42,6 +42,21 @@ def travando(arestas: Iterable[tuple[int, int]], task_id: int) -> list[int]:
     return sorted(_entrada(arestas).get(task_id, set()))
 
 
+def esperando(
+    arestas: Iterable[tuple[int, int]], task_id: int, concluidas: set[int]
+) -> list[int]:
+    """Quem ainda espera DE FATO por esta task.
+
+    `travando` e o grafo cru: todo dependente, para sempre. Para dizer
+    "esta task segura N outras" isso conta demais:
+    - task concluida nao segura ninguem, mesmo com dependentes;
+    - dependente ja concluido nao esta esperando.
+    """
+    if task_id in concluidas:
+        return []
+    return [d for d in travando(arestas, task_id) if d not in concluidas]
+
+
 def alcancaveis(
     arestas: Iterable[tuple[int, int]],
     inicio: int,

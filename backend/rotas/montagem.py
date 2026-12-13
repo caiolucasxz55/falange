@@ -4,7 +4,7 @@ Mora em `rotas/` porque e montagem de resposta, nao dado nem regra: o
 repositorio devolve linhas, o dominio calcula sobre arestas, e e aqui que
 os dois viram um `TaskOut`.
 
-Existe para `depende_de`, `travando`, `bloqueada`, `criterios`,
+Existe para `depende_de`, `travando`, `esperando`, `bloqueada`, `criterios`,
 `criterios_alterados_apos_inicio` e `concluida_sem_evidencia` sairem iguais em toda rota que devolve task. Montar isso a mao em cada uma era o
 caminho curto para uma responder diferente da outra.
 """
@@ -28,6 +28,7 @@ def montar_task(
     saida = TaskOut.model_validate(task)
     saida.depende_de = grafo.depende_de(arestas, task.id)
     saida.travando = grafo.travando(arestas, task.id)
+    saida.esperando = grafo.esperando(arestas, task.id, concluidas)
     saida.bloqueada = grafo.bloqueada(arestas, task.id, concluidas)
     meus_criterios = (criterios or {}).get(task.id, [])
     saida.criterios = [CriterioOut.model_validate(c) for c in meus_criterios]

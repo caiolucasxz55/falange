@@ -60,6 +60,35 @@ def test_bloqueada_false_sobrevive_a_montagem_dos_params(monkeypatch):
     assert enviados["params"] is None
 
 
+def test_marco_id_na_criacao_e_na_edicao(monkeypatch):
+    """Na edicao, None nao mexe e 0 tira do marco (o `null` do backend)."""
+    enviados = []
+
+    def espiao(metodo, caminho, json=None, **resto):
+        enviados.append(json)
+        return {}
+
+    monkeypatch.setattr(tools, "_pedir", espiao)
+
+    tools.criar_task("titulo qualquer", "P", "backend", marco_id=3)
+    assert enviados[-1]["marco_id"] == 3
+    tools.criar_task("titulo qualquer", "P", "backend", marco_id=0)
+    assert enviados[-1]["marco_id"] is None
+    assert "erro" in tools.criar_task("titulo qualquer", "P", "backend", marco_id=-2)
+
+    tools.editar_task(7, marco_id=3)
+    assert enviados[-1] == {"marco_id": 3}
+
+    tools.editar_task(7, marco_id=0)
+    assert enviados[-1] == {"marco_id": None}
+
+    tools.editar_task(7, titulo="outro")
+    assert "marco_id" not in enviados[-1]
+
+    assert "erro" in tools.editar_task(7, marco_id=-1)
+    assert len(enviados) == 5  # os negativos nem chegaram ao backend
+
+
 # ---------------------------------------------------------------------------
 # situacao_da_campanha: so numero que veio do /campanha
 # ---------------------------------------------------------------------------

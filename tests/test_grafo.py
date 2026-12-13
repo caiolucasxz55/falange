@@ -13,6 +13,7 @@ from backend.dominio.grafo import (
     criaria_ciclo,
     depende_de,
     destrava,
+    esperando,
     origem_da_cadeia,
     travando,
 )
@@ -88,6 +89,20 @@ def test_a_busca_termina_mesmo_com_ciclo_ja_gravado():
 # --------------------------------------------------------------------------
 # bloqueio derivado
 # --------------------------------------------------------------------------
+
+
+def test_esperando_tira_dependente_concluido_e_task_concluida():
+    """O "travando N" do card: so quem ainda espera.
+
+    1 segura 2 e 4. Com 4 concluida, so 2 espera por 1. Com a propria 1
+    concluida, ninguem espera por ela, mesmo com as arestas ainda ali.
+    """
+    arestas = [(2, 1), (4, 1)]
+    assert travando(arestas, 1) == [2, 4]
+    assert esperando(arestas, 1, concluidas=set()) == [2, 4]
+    assert esperando(arestas, 1, concluidas={4}) == [2]
+    assert esperando(arestas, 1, concluidas={1}) == []
+    assert esperando(arestas, 3, concluidas=set()) == []
 
 
 def test_bloqueada_enquanto_a_dependencia_nao_acaba():

@@ -127,15 +127,16 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
     }
   }
 
-  // Quantas tasks cada uma esta travando. Vem do backend, que conta sobre o
-  // grafo do projeto inteiro: contar aqui so veria o que foi carregado, e o
-  // filtro de bloco ou responsavel esconderia dependentes.
-  const travando = new Map<number, number>();
-  // E o status de cada uma, para o card dizer qual dependencia ainda trava.
+  // O status de cada uma, para o card dizer qual dependencia ainda trava.
   const statusDe = new Map<number, Task["status"]>();
+  for (const task of tasks) statusDe.set(task.id, task.status);
+
+  // Quantas tasks cada uma esta travando DE FATO: o `esperando` do backend,
+  // que olha o projeto inteiro. Contar aqui so veria o que foi carregado, e
+  // o filtro de bloco ou responsavel esconderia (ou faria contar) dependente.
+  const travando = new Map<number, number>();
   for (const task of tasks) {
-    if (task.travando.length > 0) travando.set(task.id, task.travando.length);
-    statusDe.set(task.id, task.status);
+    if (task.esperando.length > 0) travando.set(task.id, task.esperando.length);
   }
 
   // Mexeu no grafo? A API devolve so a task tocada, mas `bloqueada` e
