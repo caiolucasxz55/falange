@@ -73,6 +73,8 @@
      Aliases: nenhum hex novo. */
   --sobre-brasa: var(--tinta);
   --sobre-sucesso: var(--tinta-inversa);
+  /* Texto sobre fundo de tinta (chip ligado). */
+  --sobre-tinta: var(--tinta-inversa);
   /* Borda de controle: input, select, textarea e a caixa de criterio do
      card, que diz "ainda sem prova" so pelo contorno. A `linha` (1.2) some
      contra a superficie; controle precisa de 3.0 (WCAG 1.4.11). Reusa a
@@ -91,6 +93,7 @@
   --sucesso: #4fb3a0;
   --sobre-brasa: var(--fundo);
   --sobre-sucesso: var(--fundo);
+  --sobre-tinta: var(--fundo);
 }
 
 @theme inline {
@@ -136,6 +139,7 @@
   --color-marca-forte: var(--marca-forte);
   --color-sobre-brasa: var(--sobre-brasa);
   --color-sobre-sucesso: var(--sobre-sucesso);
+  --color-sobre-tinta: var(--sobre-tinta);
 
   --color-prioridade-alta: var(--prioridade-alta);
   --color-prioridade-media: var(--prioridade-media);

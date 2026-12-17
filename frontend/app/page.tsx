@@ -6,13 +6,14 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useAtualizacao } from "@/components/Atualizacao";
 import { Board } from "@/components/Board";
 import { emCampoDeTexto } from "@/components/Comandos";
-import { Filtros } from "@/components/Filtros";
-import { PainelRecomendadas } from "@/components/PainelRecomendadas";
+import { filtrosIniciais, Filtros } from "@/components/Filtros";
+import { FaixaSugerida } from "@/components/FaixaSugerida";
 import { PainelTask } from "@/components/PainelTask";
+import { useSessao } from "@/components/SessaoProvider";
 import type { FiltrosTask } from "@/types/task";
 
 /**
- * O board: recomendadas, filtros e as colunas, e o painel de detalhe da task
+ * O board: a proxima sugerida, filtros e as colunas, e o painel de detalhe da task
  * aberta. Nova task e notas sao gavetas do topo, alcancaveis de qualquer rota.
  *
  * A task aberta mora na URL (?task=12): o link copiado reabre o mesmo painel.
@@ -35,7 +36,10 @@ function taskDaUrl(valor: string | null): number | null {
 }
 
 function BoardComDetalhe() {
-  const [filtros, setFiltros] = useState<FiltrosTask>({});
+  const { eu } = useSessao();
+  // "Minhas" lembrado no navegador volta ligado ao recarregar. A sessao ja
+  // chegou: a moldura so mostra a pagina depois de /eu responder.
+  const [filtros, setFiltros] = useState<FiltrosTask>(() => filtrosIniciais(eu?.usuario?.nome ?? null));
   // Compartilhado com o topo: criar task ou mexer em nota na gaveta faz o
   // board buscar de novo.
   const { versao, recarregar } = useAtualizacao();
@@ -74,10 +78,7 @@ function BoardComDetalhe() {
     // colunas rolam dentro dele em vez de ficar por baixo do painel.
     <div className="xl:flex xl:items-start xl:gap-6">
       <div className="min-w-0 xl:flex-1">
-        <PainelRecomendadas versao={versao} />
-        <p className="mb-2 text-xs text-tinta-suave">
-          A lista atualiza sozinha a cada 15s enquanto a aba estiver visivel.
-        </p>
+        <FaixaSugerida versao={versao} />
         <Filtros filtros={filtros} onMudar={setFiltros} />
         <Board filtros={filtros} versao={versao} onRecarregar={recarregar} aberta={aberta} />
       </div>

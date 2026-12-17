@@ -18,20 +18,31 @@ const ROTULO_COLUNA: Record<Status, string> = {
 };
 
 /**
- * Coluna vazia diz o que falta e por onde se chega la. Quem nao escreve
- * (leitor) ve so o que falta: apontar um botao que ele nao tem nao ajuda.
+ * Coluna vazia diz o que vai nela e por onde se chega la -- hoje, pelo painel
+ * de detalhe da task. Quem nao escreve (leitor) ve so o que falta: apontar um
+ * caminho que ele nao tem nao ajuda.
  */
-function vazio(status: Status, comFiltro: boolean, cria: boolean, move: boolean): string {
+export function vazio(status: Status, comFiltro: boolean, cria: boolean, move: boolean): string {
   if (comFiltro) return "Nenhuma task com esses filtros. Limpe os filtros para ver a coluna inteira.";
   if (status === "aberta") {
-    return cria ? "Fila vazia. Crie a proxima em Nova task." : "Fila vazia: nada esperando para comecar.";
+    return cria
+      ? "Fila vazia: aqui ficam as tasks esperando para comecar. Crie a proxima em Nova task."
+      : "Fila vazia: nada esperando para comecar.";
   }
   if (status === "em_andamento") {
     return move
-      ? "Ninguem esta em nada. Mova uma task aberta para ca quando comecar."
-      : "Ninguem esta trabalhando em nada agora.";
+      ? "Nada em andamento: aqui fica o que alguem comecou. Abra uma task aberta e mude o status para Em andamento."
+      : "Nada em andamento: ninguem comecou uma task ainda.";
   }
-  return "Nada concluido ainda. Concluir pede prova em cada criterio.";
+  return move
+    ? "Nada concluido ainda. Para concluir, abra a task e mude o status: concluir pede prova em cada criterio."
+    : "Nada concluido ainda.";
+}
+
+/** "Atualizado agora" ate um minuto; depois "ha N min". */
+export function textoAtualizado(em: number, agora: number): string {
+  const minutos = Math.floor((agora - em) / 60_000);
+  return minutos < 1 ? "Atualizado agora" : `Atualizado ha ${minutos} min`;
 }
 
 /** Tres cartoes cinza no lugar dos de verdade, enquanto a busca nao volta. */
@@ -78,13 +89,17 @@ export function Board({ filtros, versao, onRecarregar, aberta }: BoardProps) {
   const { pode } = useSessao();
   const { notasAbertas, falhaNotas } = useAtualizacao();
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  // Ultima leitura que deu certo: o polling que falha nao zera o "ha N min".
+  const [ultimaLeitura, setUltimaLeitura] = useState<number | null>(null);
   const chave = JSON.stringify(filtros);
 
   useEffect(() => {
     let ativo = true; // descarta resposta de uma busca ja substituida
     listarTasks(filtros)
       .then((tasks) => {
-        if (ativo) setResultado({ chave, tipo: "ok", tasks });
+        if (!ativo) return;
+        setResultado({ chave, tipo: "ok", tasks });
+        setUltimaLeitura(Date.now());
       })
       .catch((erro: unknown) => {
         if (ativo) setResultado({ chave, tipo: "erro", mensagem: mensagemDoErro(erro) });
@@ -95,6 +110,14 @@ export function Board({ filtros, versao, onRecarregar, aberta }: BoardProps) {
   }, [chave, filtros, versao]);
 
   const carregando = resultado === null || resultado.chave !== chave;
+
+  // O relogio do indicador: "ha N min" anda sozinho, mesmo sem busca nova
+  // (aba que perdeu a rede segue dizendo ha quanto tempo foi a ultima).
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setAgora(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   // Chegou por /#task-N (o war room manda para ca): o navegador rolaria
   // sozinho, mas o card so existe depois da busca. Uma vez por chegada.
@@ -158,7 +181,14 @@ export function Board({ filtros, versao, onRecarregar, aberta }: BoardProps) {
             </span>
           )}
         </h2>
-        <Botao onClick={onRecarregar}>Recarregar</Botao>
+        <div className="flex items-center gap-3">
+          {ultimaLeitura !== null && (
+            <span className="text-sm text-tinta-suave" title="A lista atualiza sozinha a cada 15s enquanto a aba estiver visivel.">
+              {textoAtualizado(ultimaLeitura, Math.max(agora, ultimaLeitura))}
+            </span>
+          )}
+          <Botao onClick={onRecarregar}>Recarregar</Botao>
+        </div>
       </div>
 
       {resultado?.tipo === "erro" && !carregando && (

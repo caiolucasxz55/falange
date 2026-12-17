@@ -161,6 +161,8 @@ export interface FiltrosTask {
   bloco?: Bloco | "";
   prioridade?: Prioridade | "";
   responsavel?: string;
+  /** "true": so as que esperam por dependencia aberta. Texto, como o resto da query. */
+  bloqueada?: "true" | "";
 }
 
 export function isEstimativa(valor: string): valor is Estimativa {
