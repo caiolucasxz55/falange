@@ -149,7 +149,8 @@ export function Board({ filtros, versao, onRecarregar, aberta }: BoardProps) {
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-tinta">
+        {/* Alvo do foco quando o painel fecha e o card da task nao esta na tela. */}
+        <h2 id="titulo-tasks" tabIndex={-1} className="text-lg font-semibold text-tinta outline-none">
           Tasks
           {resultado?.tipo === "ok" && !carregando && (
             <span className="ml-2 text-sm font-normal text-tinta-suave">

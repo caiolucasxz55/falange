@@ -87,7 +87,15 @@ function lista(itens: ReactNode[]): ReactNode {
 
 type Dados =
   | { tipo: "carregando" }
-  | { tipo: "ok"; task: Task; evidencias: Evidencia[]; todas: Map<number, Task>; calibracao: Calibracao | null }
+  | {
+      tipo: "ok";
+      task: Task;
+      evidencias: Evidencia[];
+      todas: Map<number, Task>;
+      calibracao: Calibracao | null;
+      /** A ultima atualizacao em segundo plano falhou: o que se ve e a leitura anterior. */
+      atrasado: boolean;
+    }
   | { tipo: "sumiu" }
   | { tipo: "erro"; mensagem: string };
 
@@ -117,15 +125,24 @@ export function PainelTask({ taskId, onFechar }: PainelTaskProps) {
     Promise.all([
       verTask(taskId),
       listarEvidencias(taskId),
-      listarTasks(),
+      // So da nome e status as dependencias: sem ela o painel segue, com os numeros.
+      listarTasks().catch(() => [] as Task[]),
       verCalibracao().catch(() => null),
     ])
       .then(([task, evidencias, todas, calibracao]) => {
-        if (vivo) setDados({ tipo: "ok", task, evidencias, todas: new Map(todas.map((t) => [t.id, t])), calibracao });
+        if (vivo) {
+          setDados({ tipo: "ok", task, evidencias, todas: new Map(todas.map((t) => [t.id, t])), calibracao, atrasado: false });
+        }
       })
       .catch((e: unknown) => {
         if (!vivo) return;
-        setDados(e instanceof ApiError && e.status === 404 ? { tipo: "sumiu" } : { tipo: "erro", mensagem: mensagemDoErro(e) });
+        if (e instanceof ApiError && e.status === 404) {
+          setDados({ tipo: "sumiu" });
+          return;
+        }
+        // Ja havia uma leitura: um polling que falha nao derruba o painel
+        // (nem a edicao em curso nele); so avisa que o que se ve e anterior.
+        setDados((atual) => (atual.tipo === "ok" ? { ...atual, atrasado: true } : { tipo: "erro", mensagem: mensagemDoErro(e) }));
       });
     return () => {
       vivo = false;
@@ -186,9 +203,11 @@ interface CorpoProps {
 function Corpo({ dados, idTitulo, titulo, onFechar, onMudou }: CorpoProps) {
   const { pode, eu } = useSessao();
   const { notasAbertas } = useAtualizacao();
-  // A resposta da ultima acao vale ate o polling trazer a proxima leitura.
-  const [local, setLocal] = useState<Task | null>(null);
-  const task = local && local.id === dados.task.id && local.atualizada_em >= dados.task.atualizada_em ? local : dados.task;
+  // A resposta da ultima acao vale so ate chegar a proxima leitura: ela
+  // fica presa a leitura sobre a qual foi feita (comparar `atualizada_em`
+  // nao serve, porque prova e dependencia nova nao mexem nele).
+  const [local, setLocal] = useState<{ base: Task; nova: Task } | null>(null);
+  const task = local && local.base === dados.task ? local.nova : dados.task;
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [editando, setEditando] = useState(false);
@@ -201,6 +220,7 @@ function Corpo({ dados, idTitulo, titulo, onFechar, onMudou }: CorpoProps) {
   const podeEditar = pode("editar_task");
   const podePriorizar = pode("definir_prioridade");
   const podeBloqueio = pode("marcar_bloqueio");
+  const podeAtribuir = pode("atribuir_responsavel");
   const podeApagar =
     pode("apagar_task") || (pode("apagar_task_propria") && task.autor_id !== null && task.autor_id === eu?.usuario?.id);
 
@@ -209,7 +229,7 @@ function Corpo({ dados, idTitulo, titulo, onFechar, onMudou }: CorpoProps) {
     setErro(null);
     try {
       const nova = await acao();
-      if (nova) setLocal(nova);
+      if (nova) setLocal({ base: dados.task, nova });
       onMudou();
       return true;
     } catch (e: unknown) {
@@ -234,6 +254,11 @@ function Corpo({ dados, idTitulo, titulo, onFechar, onMudou }: CorpoProps) {
 
   return (
     <>
+      {dados.atrasado && (
+        <p role="status" className="rounded-lg bg-aviso-fundo px-3 py-2 text-sm text-tinta">
+          Nao deu para atualizar agora: o painel mostra a ultima leitura. Tenta de novo sozinho.
+        </p>
+      )}
       <div className="flex items-center gap-2">
         <span className="text-sm text-tinta-suave">#{task.id}</span>
         <Etiqueta tom={task.prioridade}>
@@ -272,6 +297,9 @@ function Corpo({ dados, idTitulo, titulo, onFechar, onMudou }: CorpoProps) {
               opcoes={STATUS.map((s) => ({ valor: s, rotulo: ROTULO_STATUS[s] }))}
               valor={task.status}
               desabilitado={ocupado}
+              // Seta nao grava: em andamento trava os criterios, e concluida
+              // sem prova marca a task. So Enter, Espaco ou clique escolhem.
+              manual
               onMudar={(s) => void executar(() => mudarStatus(task.id, s))}
             />
           ) : (
@@ -309,6 +337,8 @@ function Corpo({ dados, idTitulo, titulo, onFechar, onMudou }: CorpoProps) {
                   rotulo="Responsavel"
                   inicial={task.responsavel ?? ""}
                   ocupado={ocupado}
+                  // Mesmo limite do formulario completo: o backend recusa o resto.
+                  ajuda={podeAtribuir ? undefined : "Seu papel atribui a si mesmo ou deixa sem responsavel."}
                   onCancelar={fechar}
                   onSalvar={async (v) => (await salvar({ responsavel: v.trim() })) && fechar()}
                   controle={(valor, mudar) => (
@@ -585,6 +615,8 @@ interface FormCampoProps {
   rotulo: string;
   inicial: string;
   ocupado: boolean;
+  /** Uma linha abaixo do controle (o limite do papel, por exemplo). */
+  ajuda?: string;
   onSalvar: (valor: string) => unknown;
   onCancelar: () => void;
   controle: (valor: string, mudar: (v: string) => void) => ReactNode;
@@ -595,7 +627,7 @@ interface FormCampoProps {
  * Enter): mudar o seletor com as setas nao grava, porque cada gravacao vira
  * uma correcao humana no aprendizado. Esc cancela.
  */
-function FormCampo({ rotulo, inicial, ocupado, onSalvar, onCancelar, controle }: FormCampoProps) {
+function FormCampo({ rotulo, inicial, ocupado, ajuda, onSalvar, onCancelar, controle }: FormCampoProps) {
   const [valor, setValor] = useState(inicial);
 
   function enviar(e: FormEvent) {
@@ -620,6 +652,7 @@ function FormCampo({ rotulo, inicial, ocupado, onSalvar, onCancelar, controle }:
       <Botao variante="fantasma" tamanho="sm" onClick={onCancelar} disabled={ocupado}>
         Cancelar
       </Botao>
+      {ajuda && <p className="w-full text-sm text-tinta-suave">{ajuda}</p>}
     </form>
   );
 }

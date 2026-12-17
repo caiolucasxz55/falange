@@ -14,23 +14,44 @@ interface SegmentadoProps<T extends string> {
   valor: T;
   onMudar: (valor: T) => void;
   desabilitado?: boolean;
+  /**
+   * Ativacao manual: as setas so andam o foco, e Enter, Espaco ou clique
+   * escolhem. Para escolha com efeito que nao se desfaz (o status de uma
+   * task: ir para em andamento trava os criterios), onde passar pelas
+   * opcoes com as setas nao pode gravar cada uma.
+   */
+  manual?: boolean;
 }
 
 /**
  * Escolha entre 2 a 4 opcoes, todas a vista (o status de uma task). E um
- * radiogroup: uma parada de Tab so, e as setas trocam a escolha.
+ * radiogroup: uma parada de Tab so, e as setas trocam a escolha (ou so o
+ * foco, com `manual`). Escolher a opcao que ja esta marcada nao avisa.
  */
-export function Segmentado<T extends string>({ rotulo, opcoes, valor, onMudar, desabilitado = false }: SegmentadoProps<T>) {
+export function Segmentado<T extends string>({
+  rotulo,
+  opcoes,
+  valor,
+  onMudar,
+  desabilitado = false,
+  manual = false,
+}: SegmentadoProps<T>) {
   const grupo = useRef<HTMLDivElement>(null);
 
+  function escolher(novo: T) {
+    if (novo !== valor) onMudar(novo);
+  }
+
   function teclado(e: KeyboardEvent) {
-    const i = opcoes.findIndex((o) => o.valor === valor);
+    const botoes = [...(grupo.current?.querySelectorAll<HTMLButtonElement>("[role=radio]") ?? [])];
+    const focada = botoes.indexOf(document.activeElement as HTMLButtonElement);
+    const i = manual && focada >= 0 ? focada : opcoes.findIndex((o) => o.valor === valor);
     const passo = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
     if (!passo) return;
     e.preventDefault();
     const proxima = (i + passo + opcoes.length) % opcoes.length;
-    onMudar(opcoes[proxima].valor);
-    grupo.current?.querySelectorAll<HTMLButtonElement>("[role=radio]")[proxima]?.focus();
+    if (!manual) escolher(opcoes[proxima].valor);
+    botoes[proxima]?.focus();
   }
 
   return (
@@ -51,7 +72,7 @@ export function Segmentado<T extends string>({ rotulo, opcoes, valor, onMudar, d
             aria-checked={marcada}
             tabIndex={marcada ? 0 : -1}
             disabled={desabilitado}
-            onClick={() => onMudar(opcao.valor)}
+            onClick={() => escolher(opcao.valor)}
             className={`min-h-10 rounded-md px-3 text-sm font-medium transition-colors disabled:opacity-60 sm:min-h-[34px] ${
               marcada ? "bg-marca text-sobre-brasa" : "text-tinta-suave hover:bg-tinta/10 hover:text-tinta"
             }`}

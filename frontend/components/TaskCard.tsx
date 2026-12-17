@@ -146,6 +146,16 @@ export function TaskCard({ task, travando, statusDe, notas, aberta }: TaskCardPr
             sem evidencia
           </Etiqueta>
         )}
+        {task.criterios_alterados_apos_inicio.length > 0 && (
+          // Como o "sem evidencia": mudar o combinado com a task andando e
+          // permitido ao humano, e o board inteiro precisa ver que houve.
+          <Etiqueta
+            tom="aviso"
+            title={task.criterios_alterados_apos_inicio.map((a) => `${a.acao}: ${a.antes ?? "-"} -> ${a.depois ?? "-"}`).join("\n")}
+          >
+            criterio alterado
+          </Etiqueta>
+        )}
         {travando > 0 && <span>trava {travando}</span>}
         {notas.length > 0 && (
           <span>

@@ -45,8 +45,14 @@ function BoardComDetalhe() {
   const fechar = useCallback(() => {
     const id = aberta;
     router.replace("/", { scroll: false });
-    // O foco volta ao card que abriu, se ele estiver na tela.
-    if (id !== null) window.setTimeout(() => document.getElementById(`task-${id}`)?.focus({ preventScroll: true }), 0);
+    // O foco volta ao card que abriu; escondido por filtro (ou aberto pela
+    // paleta), vai ao titulo do board, e nao se perde no <body>.
+    if (id !== null) {
+      window.setTimeout(() => {
+        const alvo = document.getElementById(`task-${id}`) ?? document.getElementById("titulo-tasks");
+        alvo?.focus({ preventScroll: true });
+      }, 0);
+    }
   }, [aberta, router]);
 
   // Esc fecha o painel, como fecha a gaveta e a paleta. Nao quando um
