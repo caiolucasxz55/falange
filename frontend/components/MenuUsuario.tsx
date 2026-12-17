@@ -108,8 +108,8 @@ export function MenuUsuario({ onEntrar, recolhida = false }: MenuUsuarioProps) {
           { rotulo: "Sair", onEscolher: () => void encerrar() },
         ]}
       />
-      <Gaveta aberta={gaveta === "senha"} onFechar={fecharGaveta} rotulo="Trocar senha" origem={origemUsuario}>
-        <TrocaDeSenha onPronto={fecharGaveta} />
+      <Gaveta aberta={gaveta === "senha"} onFechar={() => fecharGaveta("senha")} rotulo="Trocar senha" origem={origemUsuario}>
+        <TrocaDeSenha onPronto={() => fecharGaveta("senha")} />
       </Gaveta>
     </>
   );

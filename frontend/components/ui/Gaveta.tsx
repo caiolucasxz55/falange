@@ -48,10 +48,11 @@ export function Gaveta({ aberta, onFechar, rotulo, origem, children }: GavetaPro
     <dialog
       ref={ref}
       aria-label={rotulo}
-      // Esc ou close(): o estado de fora acompanha, e o foco volta.
+      // Esc ou close(): o estado de fora acompanha, e o foco volta -- a nao
+      // ser que outra janela tenha aberto no lugar: ai o foco e dela.
       onClose={() => {
         onFechar();
-        origem.current?.focus();
+        if (document.querySelector("dialog[open]") === null) origem.current?.focus();
       }}
       // Clique no fundo escurecido fecha. O clique de um arraste vai para o
       // ancestral comum (o proprio dialog), e a barra de rolagem e a borda

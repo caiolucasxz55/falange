@@ -72,7 +72,9 @@ export function BarraLateral({ onEntrar }: BarraLateralProps) {
   return (
     <aside
       aria-label="Barra lateral"
-      className={`flex shrink-0 flex-col border-b border-linha bg-superficie md:sticky md:top-0 md:h-dvh md:border-r md:border-b-0 ${
+      // z-20: sticky cria contexto de empilhamento proprio, e sem isto o menu
+      // da conta, que abre por cima da pagina, ficaria atras dos cards.
+      className={`relative z-20 flex shrink-0 flex-col border-b border-linha bg-superficie md:sticky md:top-0 md:h-dvh md:border-r md:border-b-0 ${
         recolhida ? "md:w-16" : "md:w-[232px]"
       }`}
     >
@@ -96,13 +98,16 @@ export function BarraLateral({ onEntrar }: BarraLateralProps) {
 
       <div
         id={idCorpo}
-        className={`${menuAberto ? "flex" : "hidden"} min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 md:flex`}
+        className={`${menuAberto ? "flex" : "hidden"} min-h-0 flex-1 flex-col gap-3 px-3 pb-3 md:flex`}
       >
-        {!recolhida && <SeletorProjeto />}
+        {/* So o miolo rola: o rodape fica fora, senao o menu da conta, que
+            abre por cima da pagina, seria cortado pela borda da barra. */}
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+          {!recolhida && <SeletorProjeto />}
+          <Navegacao recolhida={recolhida} onIr={() => setMenuAberto(false)} />
+        </div>
 
-        <Navegacao recolhida={recolhida} onIr={() => setMenuAberto(false)} />
-
-        <div className="mt-auto flex flex-col gap-1 border-t border-linha pt-3">
+        <div className="flex flex-col gap-1 border-t border-linha pt-3">
           <Botao
             variante="fantasma"
             onClick={abrirAtalhos}

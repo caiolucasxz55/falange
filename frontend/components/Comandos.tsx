@@ -19,7 +19,12 @@ export type GavetaAberta = "notas" | "nova-task" | "senha" | null;
 interface Estado {
   gaveta: GavetaAberta;
   abrirGaveta: (qual: Exclude<GavetaAberta, null>) => void;
-  fecharGaveta: () => void;
+  /**
+   * Fecha a gaveta `qual`, se ainda for ela a aberta. A gaveta que sai
+   * dispara o fechamento depois de a proxima ja ter aberto (a paleta troca
+   * Notas por Nova task): sem o `qual`, ela fecharia a nova.
+   */
+  fecharGaveta: (qual: Exclude<GavetaAberta, null>) => void;
   paleta: boolean;
   abrirPaleta: () => void;
   fecharPaleta: () => void;
@@ -71,7 +76,10 @@ export function ComandosProvider({ children }: { children: ReactNode }) {
   const origemUsuario = useRef<HTMLButtonElement>(null);
 
   const abrirGaveta = useCallback((qual: Exclude<GavetaAberta, null>) => setGaveta(qual), []);
-  const fecharGaveta = useCallback(() => setGaveta(null), []);
+  const fecharGaveta = useCallback(
+    (qual: Exclude<GavetaAberta, null>) => setGaveta((g) => (g === qual ? null : g)),
+    [],
+  );
   const abrirPaleta = useCallback(() => setPaleta(true), []);
   const fecharPaleta = useCallback(() => setPaleta(false), []);
   const abrirAtalhos = useCallback(() => setAtalhos(true), []);
@@ -88,7 +96,10 @@ export function ComandosProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (emCampoDeTexto(e.target) || dialogoAberto()) return;
+      // Num menu aberto a tecla e dele (o Menu anda pelas setas; uma letra
+      // ali nao pode abrir uma gaveta por tras).
+      const emMenu = e.target instanceof Element && e.target.closest('[role="menu"]') !== null;
+      if (emCampoDeTexto(e.target) || dialogoAberto() || emMenu) return;
       if (e.key === "/") {
         e.preventDefault();
         setPaleta(true);

@@ -50,7 +50,8 @@ function normalizar(texto: string): string {
  */
 export function filtrarTasks(tasks: Task[], consulta: string): Task[] {
   const q = consulta.trim();
-  if (q === "") return tasks.filter((t) => t.status !== "concluida").slice(0, MAX_TASKS);
+  // So "#": a pessoa comecou a digitar um numero; ainda e a lista padrao.
+  if (q === "" || q === "#") return tasks.filter((t) => t.status !== "concluida").slice(0, MAX_TASKS);
   const numero = /^#?(\d+)$/.exec(q)?.[1];
   if (numero !== undefined) {
     const exata = tasks.filter((t) => String(t.id) === numero);
@@ -90,6 +91,8 @@ function Conteudo() {
   const [consulta, setConsulta] = useState("");
   const [dados, setDados] = useState<Dados>({ tipo: "carregando" });
   const [ativa, setAtiva] = useState(0);
+  // Task escolhida que o board esconde (filtro): a paleta fica e explica.
+  const [escondida, setEscondida] = useState<number | null>(null);
   const idLista = useId();
 
   const geraProjetos = pode("gerir_projetos");
@@ -114,8 +117,14 @@ function Conteudo() {
 
   const opcoes = useMemo<Opcao[]>(() => {
     function irParaTask(id: number) {
-      fecharPaleta();
       const card = rota === "/" ? document.getElementById(`task-${id}`) : null;
+      if (rota === "/" && !card) {
+        // Ja no board, e o card nao esta na tela: um filtro esconde. Ir
+        // para a mesma rota nao faria nada; melhor dizer o porque.
+        setEscondida(id);
+        return;
+      }
+      fecharPaleta();
       if (card) {
         // Ja no board e o card esta na tela: rola e foca, e a URL guarda.
         window.history.replaceState(null, "", `/#task-${id}`);
@@ -259,6 +268,7 @@ function Conteudo() {
           onChange={(e) => {
             setConsulta(e.target.value);
             setAtiva(0);
+            setEscondida(null);
           }}
           onKeyDown={teclado}
           className="min-w-0 flex-1 border-transparent bg-transparent px-1"
@@ -288,8 +298,10 @@ function Conteudo() {
       <p role="status" className="border-t border-linha px-3 py-2 text-sm text-tinta-suave">
         {dados.tipo === "carregando" && "Buscando as tasks..."}
         {dados.tipo === "erro" && `Nao deu para buscar as tasks: ${dados.mensagem}`}
-        {dados.tipo === "ok" && semResultado && "Nada encontrado. Tente o numero da task, como #12."}
-        {dados.tipo === "ok" && !semResultado && "Setas escolhem, Enter abre, Esc fecha."}
+        {escondida !== null
+          ? `A #${escondida} esta escondida pelos filtros do board. Limpe os filtros para ve-la.`
+          : dados.tipo === "ok" &&
+            (semResultado ? "Nada encontrado. Tente o numero da task, como #12." : "Setas escolhem, Enter abre, Esc fecha.")}
       </p>
     </div>
   );

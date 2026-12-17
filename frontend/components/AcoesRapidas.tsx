@@ -73,19 +73,19 @@ export function AcoesRapidas() {
         {criada !== null && `Task #${criada} criada.`}
       </span>
 
-      <Gaveta aberta={gaveta === "notas"} onFechar={fecharGaveta} rotulo="Notas" origem={origemNotas}>
+      <Gaveta aberta={gaveta === "notas"} onFechar={() => fecharGaveta("notas")} rotulo="Notas" origem={origemNotas}>
         {/* Sempre montado: fechar a gaveta nao perde a nota em rascunho. */}
         <PainelNotas onMudou={recarregar} recarga={aberturasNotas} />
       </Gaveta>
       {cria && (
-        <Gaveta aberta={gaveta === "nova-task"} onFechar={fecharGaveta} rotulo="Nova task" origem={origemNovaTask}>
+        <Gaveta aberta={gaveta === "nova-task"} onFechar={() => fecharGaveta("nova-task")} rotulo="Nova task" origem={origemNovaTask}>
           <TaskForm
             key={formulario}
             onCriada={(task) => {
               setCriada(task.id);
               recarregar();
               setFormulario((f) => f + 1);
-              fecharGaveta();
+              fecharGaveta("nova-task");
             }}
           />
         </Gaveta>

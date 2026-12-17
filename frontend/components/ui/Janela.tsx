@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 
 interface JanelaProps {
   aberta: boolean;
@@ -25,6 +25,18 @@ interface JanelaProps {
 export function Janela({ aberta, onFechar, rotulo, tituloId, className = "", children }: JanelaProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const antes = useRef<HTMLElement | null>(null);
+  const apertouFora = useRef(false);
+
+  function foraDaCaixa(evento: MouseEvent<HTMLDialogElement>): boolean {
+    if (evento.target !== evento.currentTarget) return false;
+    const caixa = evento.currentTarget.getBoundingClientRect();
+    return (
+      evento.clientX < caixa.left ||
+      evento.clientX > caixa.right ||
+      evento.clientY < caixa.top ||
+      evento.clientY > caixa.bottom
+    );
+  }
 
   useEffect(() => {
     const dialogo = ref.current;
@@ -45,10 +57,15 @@ export function Janela({ aberta, onFechar, rotulo, tituloId, className = "", chi
         onFechar();
         if (document.querySelector("dialog[open]") === null) antes.current?.focus();
       }}
-      // Clique no fundo escurecido fecha (o alvo e o proprio dialog so fora
-      // da caixa, porque o conteudo preenche o lado de dentro).
+      // Clique no fundo escurecido fecha. Como na Gaveta, vale so se apertou
+      // E soltou fora da caixa: o clique de um arraste (selecionar o texto da
+      // busca e soltar alem dela) vai para o proprio dialog, e nao e "fora".
+      onPointerDown={(e) => {
+        apertouFora.current = foraDaCaixa(e);
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) ref.current?.close();
+        if (apertouFora.current && foraDaCaixa(e)) ref.current?.close();
+        apertouFora.current = false;
       }}
       className={`rounded-xl border border-linha bg-superficie p-0 text-tinta shadow-lg backdrop:bg-tinta/40 ${className}`}
     >
