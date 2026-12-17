@@ -165,8 +165,10 @@ body {
 }
 
 /* Foco visivel em todo elemento interativo. Fora de @layer de proposito:
-   ganha de qualquer utilitario (um focus:outline-none antigo nao apaga). */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+   ganha de qualquer utilitario (um focus:outline-none antigo nao apaga).
+   tabindex="-1" fica de fora: e alvo de foco por programa (o titulo do
+   painel que abriu), nao controle, e o anel ali nao diz nada a ninguem. */
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid var(--anel);
   outline-offset: 2px;
 }

@@ -13,7 +13,7 @@
 //   carregando a API presa: a tela fica no estado de espera;
 //   erro       a API fora do ar (a chamada falha na rede);
 //   login      /api/eu responde 401: a tela de entrada;
-//   e as gavetas e a edicao do card, abertas a partir de com-dados.
+//   e as gavetas, o detalhe da task e a edicao, abertos a partir de com-dados.
 // Sessao e lista de projetos seguem respondendo em carregando e erro: o que
 // se quer ver e a tela de cada rota esperando ou falhando, nao a moldura.
 //
@@ -64,10 +64,31 @@ const ABERTURAS = [
     abrir: async (pg) => clicar(pg.getByRole("button", { name: /^Notas/ })),
   },
   {
+    // O painel de detalhe (U3): o card inteiro e o link que o abre.
+    estado: "card-detalhe",
+    abrir: async (pg) => abrirDetalhe(pg),
+  },
+  {
+    // Antes da U3 o Editar morava no card; depois, no menu do painel.
     estado: "card-edicao",
-    abrir: async (pg) => clicar(pg.locator("[id^='task-']").getByRole("button", { name: /^Editar/ })),
+    abrir: async (pg) => {
+      if (await clicar(pg.locator("[id^='task-']").getByRole("button", { name: /^Editar/ }))) return true;
+      if (!(await abrirDetalhe(pg))) return false;
+      if (!(await clicar(pg.getByRole("button", { name: /^Mais acoes da task/ })))) return false;
+      return clicar(pg.getByRole("menuitem", { name: "Editar tudo" }));
+    },
   },
 ];
+
+/** Abre o primeiro card no painel de detalhe; false se o card nao e link (antes da U3). */
+async function abrirDetalhe(pg) {
+  const card = pg.locator("a[id^='task-']").first();
+  if ((await card.count()) === 0) return false;
+  await card.click();
+  await pg.getByRole("button", { name: "Fechar detalhe" }).first().waitFor({ timeout: 10000 }).catch(() => {});
+  await pg.waitForTimeout(800);
+  return true;
+}
 
 async function clicar(alvo) {
   const primeiro = alvo.first();

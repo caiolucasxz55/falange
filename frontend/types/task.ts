@@ -181,6 +181,18 @@ export function diasDesde(iso: string): number {
   return Math.max(0, Math.floor(ms / 86_400_000));
 }
 
+/** A prova ligada a uma task (GET /tasks/{id}/evidencias). */
+export interface Evidencia {
+  id: number;
+  task_id: number;
+  tipo: "commit" | "teste" | "link" | "manual";
+  /** sha, nome do teste ou URL; vazio na prova manual. */
+  referencia: string;
+  resumo: string;
+  autor_id: number | null;
+  criada_em: string;
+}
+
 /** Registro solto do time: problema, decisao ou duvida. Nao e task. */
 export interface Nota {
   id: number;
@@ -339,12 +351,16 @@ export interface ClasseCalibrada {
   veredito: "coerente" | "superestimada" | "subestimada" | "sem_dados";
 }
 
+/** GET /calibracao: o que cada estimativa valeu na pratica, no projeto e por bloco. */
+export interface Calibracao {
+  por_estimativa: Record<string, ClasseCalibrada>;
+  por_bloco: Record<string, Record<string, ClasseCalibrada>>;
+  amostra_minima?: number;
+  n_total: number;
+}
+
 export interface Perfil {
-  calibracao: {
-    por_estimativa: Record<string, ClasseCalibrada>;
-    por_bloco: Record<string, Record<string, ClasseCalibrada>>;
-    n_total: number;
-  } | null;
+  calibracao: Calibracao | null;
   aceitacao_por_tipo: Record<string, { n: number; aceitas: number; taxa: number }>;
   ajustes_comuns: string[];
   preferencias_ativas: Preferencia[];

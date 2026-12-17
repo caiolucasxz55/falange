@@ -1,11 +1,12 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { useComandos } from "@/components/Comandos";
 import { Interrogacao, Lupa, Mais, Nota, Pasta } from "@/components/icones";
 import { PAGINAS } from "@/components/Navegacao";
+import { hrefDaTask } from "@/components/TaskCard";
 import { useSessao } from "@/components/SessaoProvider";
 import { listarProjetos, listarTasks, mensagemDoErro, verProjeto } from "@/lib/api";
 import { lembrarProjeto } from "@/lib/projeto";
@@ -87,12 +88,9 @@ function Conteudo() {
   const { pode } = useSessao();
   const { fecharPaleta, abrirGaveta, abrirAtalhos } = useComandos();
   const router = useRouter();
-  const rota = usePathname();
   const [consulta, setConsulta] = useState("");
   const [dados, setDados] = useState<Dados>({ tipo: "carregando" });
   const [ativa, setAtiva] = useState(0);
-  // Task escolhida que o board esconde (filtro): a paleta fica e explica.
-  const [escondida, setEscondida] = useState<number | null>(null);
   const idLista = useId();
 
   const geraProjetos = pode("gerir_projetos");
@@ -117,24 +115,10 @@ function Conteudo() {
 
   const opcoes = useMemo<Opcao[]>(() => {
     function irParaTask(id: number) {
-      const card = rota === "/" ? document.getElementById(`task-${id}`) : null;
-      if (rota === "/" && !card) {
-        // Ja no board, e o card nao esta na tela: um filtro esconde. Ir
-        // para a mesma rota nao faria nada; melhor dizer o porque.
-        setEscondida(id);
-        return;
-      }
+      // Abre o painel de detalhe da task, no board. O painel busca a task
+      // por id: abre mesmo que um filtro esconda o card.
       fecharPaleta();
-      if (card) {
-        // Ja no board e o card esta na tela: rola e foca, e a URL guarda.
-        window.history.replaceState(null, "", `/#task-${id}`);
-        depoisDeFechar(() => {
-          card.scrollIntoView({ block: "center" });
-          card.focus({ preventScroll: true });
-        });
-        return;
-      }
-      router.push(`/#task-${id}`);
+      router.push(hrefDaTask(id), { scroll: false });
     }
 
     const lista: Opcao[] = [];
@@ -221,7 +205,7 @@ function Conteudo() {
     const soNumero = /^#?\d+$/.test(consulta.trim());
     const filtrados = alvo === "" ? comandos : soNumero ? [] : comandos.filter((c) => normalizar(`${c.rotulo} ${c.busca ?? ""}`).includes(alvo));
     return [...lista, ...filtrados];
-  }, [dados, consulta, pode, rota, router, fecharPaleta, abrirGaveta, abrirAtalhos]);
+  }, [dados, consulta, pode, router, fecharPaleta, abrirGaveta, abrirAtalhos]);
 
   const indice = Math.min(ativa, Math.max(opcoes.length - 1, 0));
 
@@ -268,7 +252,6 @@ function Conteudo() {
           onChange={(e) => {
             setConsulta(e.target.value);
             setAtiva(0);
-            setEscondida(null);
           }}
           onKeyDown={teclado}
           className="min-w-0 flex-1 border-transparent bg-transparent px-1"
@@ -298,10 +281,8 @@ function Conteudo() {
       <p role="status" className="border-t border-linha px-3 py-2 text-sm text-tinta-suave">
         {dados.tipo === "carregando" && "Buscando as tasks..."}
         {dados.tipo === "erro" && `Nao deu para buscar as tasks: ${dados.mensagem}`}
-        {escondida !== null
-          ? `A #${escondida} esta escondida pelos filtros do board. Limpe os filtros para ve-la.`
-          : dados.tipo === "ok" &&
-            (semResultado ? "Nada encontrado. Tente o numero da task, como #12." : "Setas escolhem, Enter abre, Esc fecha.")}
+        {dados.tipo === "ok" &&
+          (semResultado ? "Nada encontrado. Tente o numero da task, como #12." : "Setas escolhem, Enter abre, Esc fecha.")}
       </p>
     </div>
   );

@@ -1,41 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 
 import { Alerta, Cadeado, Check } from "@/components/icones";
-import { useSessao } from "@/components/SessaoProvider";
-import { TaskCardEdicao } from "@/components/TaskCardEdicao";
-import { Botao } from "@/components/ui/Botao";
-import { BotaoIcone } from "@/components/ui/BotaoIcone";
-import { Entrada } from "@/components/ui/Campo";
+import { Avatar } from "@/components/ui/Avatar";
 import { Etiqueta } from "@/components/ui/Etiqueta";
-import {
-  adicionarDependencia,
-  apagarTask,
-  editarTask,
-  mensagemDoErro,
-  mudarStatus,
-  removerDependencia,
-} from "@/lib/api";
-import {
-  diasDesde,
-  type EdicaoTask,
-  type Nota,
-  type Prioridade,
-  STATUS,
-  type Status,
-  type Task,
-} from "@/types/task";
-
-const ROTULO_STATUS: Record<Status, string> = {
-  aberta: "Aberta",
-  em_andamento: "Em andamento",
-  concluida: "Concluida",
-};
+import { type Nota, type Prioridade, type Status, type Task } from "@/types/task";
 
 // Cor por prioridade: mais quente, mais urgente. Vai na barra lateral do
-// card e no rotulo ao lado do titulo (a Etiqueta do mesmo tom): a cor nunca
-// anda sem a palavra.
+// card e no ponto ao lado do rotulo: a cor nunca anda sem a palavra.
 const BARRA_PRIORIDADE: Record<Prioridade, string> = {
   alta: "bg-prioridade-alta",
   media: "bg-prioridade-media",
@@ -45,19 +18,24 @@ const BARRA_PRIORIDADE: Record<Prioridade, string> = {
 const ids = (lista: number[]) => lista.map((outra) => `#${outra}`).join(", ");
 
 /**
- * "travada por #x". So se afirma o que se sabe: a dependencia carregada e
+ * "Depende de #x". So se afirma o que se sabe: a dependencia carregada e
  * aberta trava com certeza. A que esta fora da lista (filtro) nao tem status
  * aqui; mas se nenhuma carregada trava e o backend diz `bloqueada`, alguma
  * de fora trava -- e se for uma so, e ela.
  */
-function textoTravada(travadaPor: number[], fora: number[]): string {
+export function textoTravada(travadaPor: number[], fora: number[]): string {
   if (travadaPor.length > 0) {
     const talvez = fora.length > 0 ? `, e talvez ${ids(fora)} (fora da lista)` : "";
-    return `travada por ${ids(travadaPor)}${talvez}`;
+    return `Depende de ${ids(travadaPor)}${talvez}`;
   }
-  if (fora.length === 1) return `travada por ${ids(fora)} (fora da lista)`;
-  if (fora.length > 1) return `travada por uma destas, fora da lista: ${ids(fora)}`;
-  return "travada"; // lista desatualizada: o proximo polling acerta
+  if (fora.length === 1) return `Depende de ${ids(fora)} (fora da lista)`;
+  if (fora.length > 1) return `Depende de uma destas, fora da lista: ${ids(fora)}`;
+  return "Travada"; // lista desatualizada: o proximo polling acerta
+}
+
+/** O endereco do board com esta task aberta no painel de detalhe. */
+export function hrefDaTask(taskId: number): string {
+  return `/?task=${taskId}`;
 }
 
 interface TaskCardProps {
@@ -71,42 +49,18 @@ interface TaskCardProps {
   statusDe: ReadonlyMap<number, Status>;
   /** Notas abertas ligadas a esta task. */
   notas: Nota[];
-  onAtualizada: (task: Task) => void;
-  onApagada: (taskId: number) => void;
+  /** Esta task esta aberta no painel de detalhe. */
+  aberta: boolean;
 }
 
-/** Card do board: exibe a task e executa as acoes sobre ela. */
-export function TaskCard({
-  task,
-  travando,
-  statusDe,
-  notas,
-  onAtualizada,
-  onApagada,
-}: TaskCardProps) {
-  const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-  const [editando, setEditando] = useState(false);
-  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
-
-  // Esconder nao e autorizar: a API recusa de todo jeito. Isto so evita
-  // oferecer botao que ja se sabe que vai dar 403.
-  const { pode, eu } = useSessao();
-  const podeStatus = pode("mudar_status_task");
-  const podeEditar = pode("editar_task");
-  const podeBloqueio = pode("marcar_bloqueio");
-  // Quem apaga so o proprio precisa ser o autor da task.
-  const podeApagar =
-    pode("apagar_task") ||
-    (pode("apagar_task_propria") &&
-      task.autor_id !== null &&
-      task.autor_id === eu?.usuario?.id);
-  const [bloqueando, setBloqueando] = useState(false);
-  const [idBloqueadora, setIdBloqueadora] = useState("");
-  const [verNotas, setVerNotas] = useState(false);
-
+/**
+ * Card do board: o essencial para decidir, e nenhum botao. O card inteiro
+ * e um link para a task aberta no painel de detalhe (a URL guarda qual), e
+ * as acoes moram la. Enter e clique abrem, como em qualquer link; abrir em
+ * outra aba tambem funciona.
+ */
+export function TaskCard({ task, travando, statusDe, notas, aberta }: TaskCardProps) {
   const bloqueada = task.bloqueada;
-  const posicao = STATUS.indexOf(task.status);
 
   // Quem trava: dependencia carregada e ainda nao concluida. A que esta fora
   // da lista (filtro de bloco ou responsavel) pode travar ou nao -- o
@@ -118,330 +72,92 @@ export function TaskCard({
   });
   const foraDaLista = task.depende_de.filter((outra) => !statusDe.has(outra));
 
+  const total = task.criterios.length;
   const provados = task.criterios.filter((c) => c.evidencia_id !== null).length;
-  const provada = task.criterios.length > 0 && provados === task.criterios.length;
+  const provada = total > 0 && provados === total;
 
-  /** Roda uma acao da API mantendo o erro dentro deste card. */
-  async function executar(acao: () => Promise<void>) {
-    setOcupado(true);
-    setErro(null);
-    try {
-      await acao();
-    } catch (e: unknown) {
-      setErro(mensagemDoErro(e));
-    } finally {
-      setOcupado(false);
-    }
-  }
-
-  const moverPara = (destino: Status) =>
-    executar(async () => onAtualizada(await mudarStatus(task.id, destino)));
-
-  const salvarEdicao = (campos: EdicaoTask) =>
-    executar(async () => {
-      onAtualizada(await editarTask(task.id, campos));
-      setEditando(false);
-    });
-
-  const aplicarBloqueio = () =>
-    executar(async () => {
-      const alvo = Number(idBloqueadora);
-      if (!Number.isInteger(alvo) || alvo <= 0) {
-        setErro("informe o numero de uma task, ex.: 7");
-        return;
-      }
-      onAtualizada(await adicionarDependencia(task.id, alvo));
-      setBloqueando(false);
-      setIdBloqueadora("");
-    });
-
-  // Uma por vez: com N:N, "desbloquear" sem dizer qual seria ambiguo.
-  const soltarDe = (outra: number) =>
-    executar(async () =>
-      onAtualizada(await removerDependencia(task.id, outra)),
-    );
-
-  const apagar = () =>
-    executar(async () => {
-      await apagarTask(task.id);
-      onApagada(task.id);
-    });
+  const idTitulo = `task-${task.id}-titulo`;
+  const idMeta = `task-${task.id}-meta`;
 
   return (
-    <article
+    <Link
       // Alvo do link "ver o card no board" do war room (/#task-N).
       id={`task-${task.id}`}
-      tabIndex={-1}
-      className={`relative scroll-mt-4 overflow-hidden rounded-[10px] border bg-superficie py-3 pr-3.5 pl-4 shadow-sm ${bloqueada ? "border-pedra-forte" : "border-linha"}`}
+      href={hrefDaTask(task.id)}
+      scroll={false}
+      aria-labelledby={idTitulo}
+      aria-describedby={idMeta}
+      aria-current={aberta ? "true" : undefined}
+      className={`relative block scroll-mt-4 overflow-hidden rounded-[10px] border bg-superficie py-3 pr-3.5 pl-4 shadow-sm hover:border-linha-campo ${
+        aberta ? "border-marca-forte ring-1 ring-marca-forte" : bloqueada ? "border-pedra-forte" : "border-linha"
+      }`}
     >
-      {/* Barra da prioridade: decorativa, o rotulo escrito vai no titulo. */}
-      <span
-        aria-hidden
-        className={`absolute inset-y-0 left-0 w-1.5 ${BARRA_PRIORIDADE[task.prioridade]}`}
-      />
-      {editando ? (
-        <TaskCardEdicao
-          task={task}
-          salvando={ocupado}
-          onSalvar={salvarEdicao}
-          onCancelar={() => setEditando(false)}
-        />
-      ) : (
-        <>
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="text-base font-medium text-tinta">
-              <span className="mr-1 text-tinta-suave">#{task.id}</span>
-              {task.titulo}
-            </h3>
-            <Etiqueta tom={task.prioridade} className="shrink-0">
-              <span className="sr-only">prioridade </span>
-              {task.prioridade}
-            </Etiqueta>
-          </div>
+      {/* Barra da prioridade: decorativa, o rotulo escrito vai nos metadados. */}
+      <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${BARRA_PRIORIDADE[task.prioridade]}`} />
 
-          {bloqueada && (
-            <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded bg-pedra pedra-listrada px-2 py-1 text-xs font-medium text-tinta">
-              <Cadeado tamanho={14} className="shrink-0" />
-              <span>{textoTravada(travadaPor, foraDaLista)}</span>
-            </p>
-          )}
+      <h3 id={idTitulo} className="text-base font-medium text-tinta">
+        <span className="mr-1 text-tinta-suave">#{task.id}</span>
+        {task.titulo}
+      </h3>
 
-          {task.descricao && (
-            <p className="mt-2 line-clamp-3 text-sm whitespace-pre-line text-tinta-suave">
-              {task.descricao}
-            </p>
-          )}
-
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-            {provada && (
-              // Selo: todo criterio tem prova ligada. E o unico lugar frio
-              // do card, de proposito (docs/visual.md: sucesso so aparece
-              // quando algo deu certo).
-              <Etiqueta tom="sucesso" title="Todo criterio tem evidencia ligada">
-                <Check tamanho={12} />
-                provada
-              </Etiqueta>
-            )}
-            {task.concluida_sem_evidencia && (
-              // Ambar, nao vermelho: concluir sem prova e o que o humano
-              // PODE fazer. A marca informa quem le depois, nao acusa quem
-              // fechou.
-              <Etiqueta tom="aviso" title="Concluida com criterio sem evidencia ligada (ou sem criterio)">
-                <Alerta tamanho={12} />
-                concluida sem evidencia
-              </Etiqueta>
-            )}
-            {task.criterios_alterados_apos_inicio.length > 0 && (
-              // Mesma cor do "sem evidencia": mudar o combinado com a task
-              // andando e permitido ao humano, e a marca so conta que houve.
-              <Etiqueta
-                tom="aviso"
-                title={task.criterios_alterados_apos_inicio
-                  .map(
-                    (a) =>
-                      `${a.acao}: ${a.antes ?? "-"} -> ${a.depois ?? "-"}`,
-                  )
-                  .join("\n")}
-              >
-                criterio alterado depois do inicio
-              </Etiqueta>
-            )}
-            <Etiqueta>{task.bloco}</Etiqueta>
-            <Etiqueta>
-              <span className="sr-only">estimativa </span>
-              {task.estimativa}
-            </Etiqueta>
-            {task.responsavel && (
-              <Etiqueta>
-                <span className="sr-only">responsavel </span>
-                {task.responsavel}
-              </Etiqueta>
-            )}
-            {task.criterios.length > 0 && (
-              <Etiqueta title="criterios com evidencia ligada">
-                criterios {provados}/{task.criterios.length}
-              </Etiqueta>
-            )}
-            {travando > 0 && <Etiqueta tom="aviso">travando {travando}</Etiqueta>}
-            {notas.length > 0 && (
-              <Botao tamanho="sm" aria-expanded={verNotas} onClick={() => setVerNotas((v) => !v)}>
-                {notas.length} nota{notas.length > 1 ? "s" : ""}
-              </Botao>
-            )}
-            <span className="text-tinta-suave">ha {diasDesde(task.criada_em)}d</span>
-          </div>
-
-          {task.criterios.length > 0 && (
-            <ul className="mt-2 space-y-1">
-              {task.criterios.map((criterio) => {
-                // A prova e o que conta. `cumprido_em` diz QUANDO, e some
-                // junto com a evidencia -- mas se um dia divergirem, quem
-                // manda e ter prova.
-                const cumprido = criterio.evidencia_id !== null;
-                return (
-                  <li
-                    key={criterio.id}
-                    className="flex items-start gap-1.5 text-sm text-tinta-suave"
-                  >
-                    {/*
-                      Quadradinho, nao caixa de marcar: nao e campo.
-                      Quem marca criterio e a evidencia, no backend -- um
-                      checkbox convidaria a clicar e nada aconteceria. A borda
-                      e linha-campo: vazio, o contorno e o que diz "sem prova".
-                    */}
-                    <span
-                      aria-hidden
-                      className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border ${
-                        cumprido
-                          ? "border-sucesso bg-sucesso text-tinta-inversa"
-                          : "border-linha-campo"
-                      }`}
-                    >
-                      {cumprido && <Check tamanho={10} strokeWidth={3} />}
-                    </span>
-                    {/*
-                      Sem riscar: riscado le como "cancelado" e tira contraste
-                      justo do que foi provado. Quem diz "cumprido" e o check.
-                    */}
-                    <span
-                      title={
-                        cumprido
-                          ? `verificado pela evidencia #${criterio.evidencia_id}`
-                          : "sem evidencia"
-                      }
-                    >
-                      <span className="sr-only">{cumprido ? "provado: " : "sem prova: "}</span>
-                      {criterio.texto}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {task.depende_de.length > 0 && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="text-tinta-suave">depende de</span>
-              {task.depende_de.map((outra) => (
-                <span key={outra} className="flex items-center">
-                  <Etiqueta>#{outra}</Etiqueta>
-                  {podeBloqueio && (
-                    <BotaoIcone
-                      rotulo={`Soltar #${task.id} de #${outra}`}
-                      title="soltar"
-                      disabled={ocupado}
-                      onClick={() => soltarDe(outra)}
-                    >
-                      <span aria-hidden>&times;</span>
-                    </BotaoIcone>
-                  )}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {verNotas && notas.length > 0 && (
-            <ul className="mt-2 space-y-1 rounded bg-superficie-2 p-2">
-              {notas.map((nota) => (
-                <li key={nota.id} className="text-sm text-tinta">
-                  {nota.texto}
-                  {nota.autor && <span className="text-tinta-suave"> - {nota.autor}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-linha pt-2">
-            {podeStatus && posicao > 0 && (
-              <Botao
-                tamanho="sm"
-                disabled={ocupado}
-                onClick={() => moverPara(STATUS[posicao - 1])}
-              >
-                &larr; {ROTULO_STATUS[STATUS[posicao - 1]]}
-              </Botao>
-            )}
-            {podeStatus && posicao < STATUS.length - 1 && (
-              <Botao
-                tamanho="sm"
-                disabled={ocupado}
-                onClick={() => moverPara(STATUS[posicao + 1])}
-              >
-                {ROTULO_STATUS[STATUS[posicao + 1]]} &rarr;
-              </Botao>
-            )}
-            {podeEditar && (
-              <Botao
-                tamanho="sm"
-                disabled={ocupado}
-                onClick={() => setEditando(true)}
-              >
-                Editar
-              </Botao>
-            )}
-            {podeBloqueio && (
-              <Botao
-                tamanho="sm"
-                disabled={ocupado}
-                onClick={() => setBloqueando((v) => !v)}
-              >
-                Depende de...
-              </Botao>
-            )}
-            {podeApagar && (
-              <Botao
-                tamanho="sm"
-                disabled={ocupado}
-                onClick={() => setConfirmandoExclusao(true)}
-              >
-                Apagar
-              </Botao>
-            )}
-          </div>
-
-          {bloqueando && (
-            <div className="mt-2 flex items-center gap-2">
-              <Entrada
-                inputMode="numeric"
-                placeholder="esperar por #"
-                value={idBloqueadora}
-                onChange={(e) => setIdBloqueadora(e.target.value)}
-                className="w-32"
-                aria-label="Id da task de quem esta depende"
-              />
-              <Botao
-                tamanho="sm"
-                disabled={ocupado}
-                onClick={aplicarBloqueio}
-              >
-                Confirmar
-              </Botao>
-            </div>
-          )}
-
-          {confirmandoExclusao && (
-            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-perigo-fundo p-2 text-sm text-perigo">
-              <span>Apagar #{task.id}?</span>
-              <Botao variante="perigo" tamanho="sm" carregando={ocupado} onClick={apagar}>
-                {ocupado ? "Apagando..." : "Sim, apagar"}
-              </Botao>
-              <Botao
-                tamanho="sm"
-                disabled={ocupado}
-                onClick={() => setConfirmandoExclusao(false)}
-              >
-                Cancelar
-              </Botao>
-            </div>
-          )}
-        </>
-      )}
-
-      {erro && (
-        <p className="mt-2 rounded-lg border border-perigo-linha bg-perigo-fundo p-2 text-sm text-perigo">
-          {erro}
+      {bloqueada && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded bg-pedra pedra-listrada px-2 py-1 text-xs font-medium text-tinta">
+          <Cadeado tamanho={14} className="shrink-0" />
+          <span>{textoTravada(travadaPor, foraDaLista)}</span>
         </p>
       )}
-    </article>
+
+      {total > 0 && (
+        // A barra e o desenho; o "2/3 criterios" dos metadados e o que se le.
+        <div aria-hidden className="mt-2.5 h-1 overflow-hidden rounded-full bg-linha">
+          <div className="h-full rounded-full bg-sucesso" style={{ width: `${(provados / total) * 100}%` }} />
+        </div>
+      )}
+
+      <p id={idMeta} className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-tinta-suave">
+        <span className="inline-flex items-center gap-1">
+          <span aria-hidden className={`size-2 rounded-full ${BARRA_PRIORIDADE[task.prioridade]}`} />
+          <span className="sr-only">prioridade </span>
+          {task.prioridade}
+        </span>
+        <span>
+          <span className="sr-only">estimativa </span>
+          {task.estimativa}
+        </span>
+        {provada ? (
+          // Selo: todo criterio tem prova ligada. E o unico lugar frio do
+          // card, de proposito (docs/visual.md).
+          <Etiqueta tom="sucesso" title="Todo criterio tem evidencia ligada">
+            <Check tamanho={12} />
+            Com prova
+          </Etiqueta>
+        ) : (
+          total > 0 && (
+            <span>
+              {provados}/{total} criterios
+            </span>
+          )
+        )}
+        {task.concluida_sem_evidencia && (
+          // O CLAUDE.md pede que apareca no card: concluir sem prova e o que
+          // o humano PODE fazer, e a marca informa quem le depois.
+          <Etiqueta tom="aviso" title="Concluida com criterio sem evidencia ligada (ou sem criterio)">
+            <Alerta tamanho={12} />
+            sem evidencia
+          </Etiqueta>
+        )}
+        {travando > 0 && <span>trava {travando}</span>}
+        {notas.length > 0 && (
+          <span>
+            {notas.length} nota{notas.length > 1 ? "s" : ""}
+          </span>
+        )}
+        {task.responsavel && (
+          <span className="ml-auto">
+            <Avatar nome={task.responsavel} className="size-6" />
+          </span>
+        )}
+      </p>
+    </Link>
   );
 }

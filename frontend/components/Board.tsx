@@ -66,10 +66,15 @@ interface BoardProps {
   /** Muda para forcar nova busca (task criada, botao recarregar, polling). */
   versao: number;
   onRecarregar: () => void;
+  /** A task aberta no painel de detalhe, para o card dela se marcar. */
+  aberta: number | null;
 }
 
-/** Board de 3 colunas por status. Busca no backend e executa as acoes. */
-export function Board({ filtros, versao, onRecarregar }: BoardProps) {
+/**
+ * Board de 3 colunas por status. So mostra: as acoes sobre uma task moram no
+ * painel de detalhe, que pede a busca de novo quando mexe em algo.
+ */
+export function Board({ filtros, versao, onRecarregar, aberta }: BoardProps) {
   const { pode } = useSessao();
   const { notasAbertas, falhaNotas } = useAtualizacao();
   const [resultado, setResultado] = useState<Resultado | null>(null);
@@ -141,43 +146,6 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
     if (task.esperando.length > 0) travando.set(task.id, task.esperando.length);
   }
 
-  // Mexeu no grafo? A API devolve so a task tocada, mas `bloqueada` e
-  // `travando` das OUTRAS tambem mudam (concluir libera quem esperava, apagar
-  // solta, nova dependencia trava). Sem buscar de novo, o card vizinho diria
-  // "travada por #x" com dado velho.
-  function mexeNoGrafo(antes: Task | undefined, depois: Task | null): boolean {
-    if (!antes) return false;
-    const ligada = antes.travando.length > 0 || antes.depende_de.length > 0;
-    if (depois === null) return ligada;
-    return (
-      (antes.travando.length > 0 && antes.status !== depois.status) ||
-      antes.depende_de.join() !== depois.depende_de.join()
-    );
-  }
-
-  function substituir(atualizada: Task) {
-    const antes = tasks.find((t) => t.id === atualizada.id);
-    setResultado((atual) =>
-      atual?.tipo === "ok"
-        ? {
-            ...atual,
-            tasks: atual.tasks.map((t) => (t.id === atualizada.id ? atualizada : t)),
-          }
-        : atual,
-    );
-    if (mexeNoGrafo(antes, atualizada)) onRecarregar();
-  }
-
-  function remover(taskId: number) {
-    const antes = tasks.find((t) => t.id === taskId);
-    setResultado((atual) =>
-      atual?.tipo === "ok"
-        ? { ...atual, tasks: atual.tasks.filter((t) => t.id !== taskId) }
-        : atual,
-    );
-    if (mexeNoGrafo(antes, null)) onRecarregar();
-  }
-
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
@@ -211,7 +179,9 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
           embaixo da outra, a coluna Concluida ficava a metros de rolagem. */}
       <div
         aria-busy={carregando}
-        className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0"
+        // Largura minima por coluna: com o painel de detalhe aberto ao lado, o
+        // board encolhe e rola dentro dele, sem card espremido nem coberto.
+        className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-[repeat(3,minmax(13rem,1fr))] md:px-0"
       >
         {STATUS.map((status) => {
           // O backend ja devolve por prioridade; filtrar preserva a ordem.
@@ -236,8 +206,7 @@ export function Board({ filtros, versao, onRecarregar }: BoardProps) {
                     travando={travando.get(task.id) ?? 0}
                     statusDe={statusDe}
                     notas={notasPorTask.get(task.id) ?? []}
-                    onAtualizada={substituir}
-                    onApagada={remover}
+                    aberta={task.id === aberta}
                   />
                 ))}
                 {carregando && daColuna.length === 0 && <Esqueleto />}

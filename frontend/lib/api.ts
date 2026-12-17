@@ -2,6 +2,7 @@ import { HEADER_PROJETO, projetoLembrado } from "@/lib/projeto";
 import type { Campanha } from "@/types/campanha";
 import type {
   Autonomia,
+  Calibracao,
   Configuracao,
   Credenciais,
   EdicaoUsuario,
@@ -9,6 +10,7 @@ import type {
   Evolucao,
   EdicaoNota,
   EdicaoTask,
+  Evidencia,
   FiltrosTask,
   Nota,
   NovaNota,
@@ -71,6 +73,21 @@ export function listarTasks(filtros: FiltrosTask = {}): Promise<Task[]> {
   }
   const busca = query.toString();
   return pedir<Task[]>(busca ? `/tasks?${busca}` : "/tasks");
+}
+
+/** GET /tasks/{taskId}. O painel de detalhe abre por id, mesmo com a task fora do filtro. */
+export function verTask(taskId: number): Promise<Task> {
+  return pedir<Task>(`/tasks/${taskId}`);
+}
+
+/** GET /tasks/{taskId}/evidencias. As provas, inclusive as que nao fecham criterio. */
+export function listarEvidencias(taskId: number): Promise<Evidencia[]> {
+  return pedir<Evidencia[]>(`/tasks/${taskId}/evidencias`);
+}
+
+/** GET /calibracao. O que cada estimativa valeu na pratica neste projeto. */
+export function verCalibracao(): Promise<Calibracao> {
+  return pedir<Calibracao>("/calibracao");
 }
 
 /** POST /tasks */

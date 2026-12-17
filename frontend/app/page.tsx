@@ -1,31 +1,81 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { useAtualizacao } from "@/components/Atualizacao";
 import { Board } from "@/components/Board";
+import { emCampoDeTexto } from "@/components/Comandos";
 import { Filtros } from "@/components/Filtros";
 import { PainelRecomendadas } from "@/components/PainelRecomendadas";
+import { PainelTask } from "@/components/PainelTask";
 import type { FiltrosTask } from "@/types/task";
 
 /**
- * O board: recomendadas, filtros e as colunas. Nova task e notas sao
- * gavetas do cabecalho, alcancaveis de qualquer rota.
+ * O board: recomendadas, filtros e as colunas, e o painel de detalhe da task
+ * aberta. Nova task e notas sao gavetas do topo, alcancaveis de qualquer rota.
+ *
+ * A task aberta mora na URL (?task=12): o link copiado reabre o mesmo painel.
+ * Ler a URL no cliente pede um Suspense em volta (docs do Next,
+ * use-search-params, "Prerendering").
  */
 export default function PaginaBoard() {
+  return (
+    <Suspense fallback={null}>
+      <BoardComDetalhe />
+    </Suspense>
+  );
+}
+
+/** "?task=12" -> 12; qualquer outra coisa, nenhuma. */
+function taskDaUrl(valor: string | null): number | null {
+  if (valor === null || !/^\d+$/.test(valor)) return null;
+  const id = Number(valor);
+  return id > 0 ? id : null;
+}
+
+function BoardComDetalhe() {
   const [filtros, setFiltros] = useState<FiltrosTask>({});
-  // Compartilhado com o cabecalho: criar task ou mexer em nota na gaveta faz
-  // o board buscar de novo.
+  // Compartilhado com o topo: criar task ou mexer em nota na gaveta faz o
+  // board buscar de novo.
   const { versao, recarregar } = useAtualizacao();
+  const router = useRouter();
+  const aberta = taskDaUrl(useSearchParams().get("task"));
+
+  const fechar = useCallback(() => {
+    const id = aberta;
+    router.replace("/", { scroll: false });
+    // O foco volta ao card que abriu, se ele estiver na tela.
+    if (id !== null) window.setTimeout(() => document.getElementById(`task-${id}`)?.focus({ preventScroll: true }), 0);
+  }, [aberta, router]);
+
+  // Esc fecha o painel, como fecha a gaveta e a paleta. Nao quando um
+  // dialogo esta por cima (o Esc e dele), nem quando alguem ja tratou a
+  // tecla (o Esc de um campo editado no painel cancela so a edicao).
+  useEffect(() => {
+    if (aberta === null) return;
+    function tecla(e: KeyboardEvent) {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector("dialog[open]") !== null || emCampoDeTexto(e.target)) return;
+      fechar();
+    }
+    document.addEventListener("keydown", tecla);
+    return () => document.removeEventListener("keydown", tecla);
+  }, [aberta, fechar]);
 
   return (
-    <div className="min-w-0">
-      <PainelRecomendadas versao={versao} />
-      <p className="mb-2 text-xs text-tinta-suave">
-        A lista atualiza sozinha a cada 15s enquanto a aba estiver visivel.
-      </p>
-      <Filtros filtros={filtros} onMudar={setFiltros} />
-      <Board filtros={filtros} versao={versao} onRecarregar={recarregar} />
+    // Do xl para cima o painel e uma coluna ao lado: o board encolhe, e as
+    // colunas rolam dentro dele em vez de ficar por baixo do painel.
+    <div className="xl:flex xl:items-start xl:gap-6">
+      <div className="min-w-0 xl:flex-1">
+        <PainelRecomendadas versao={versao} />
+        <p className="mb-2 text-xs text-tinta-suave">
+          A lista atualiza sozinha a cada 15s enquanto a aba estiver visivel.
+        </p>
+        <Filtros filtros={filtros} onMudar={setFiltros} />
+        <Board filtros={filtros} versao={versao} onRecarregar={recarregar} aberta={aberta} />
+      </div>
+      {aberta !== null && <PainelTask key={aberta} taskId={aberta} onFechar={fechar} />}
     </div>
   );
 }
