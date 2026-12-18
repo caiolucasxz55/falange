@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { useAtualizacao } from "@/components/Atualizacao";
 import { useComandos } from "@/components/Comandos";
 import { esconderPassos, PrimeirosPassos, passosEscondidos } from "@/components/PrimeirosPassos";
 import { Botao } from "@/components/ui/Botao";
@@ -13,11 +14,14 @@ import { Botao } from "@/components/ui/Botao";
  */
 export function ConteudoAjuda() {
   const { abrirAtalhos } = useComandos();
+  // Criar a task ou o marco por aqui (a gaveta do topo) conta como passo
+  // feito: a lista acompanha o `versao` como o board.
+  const { versao } = useAtualizacao();
   const [escondidos, setEscondidos] = useState(passosEscondidos);
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <PrimeirosPassos />
+      <PrimeirosPassos versao={versao} />
       {escondidos && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-linha bg-superficie-2 px-4 py-3">
           <p className="text-sm text-tinta-suave">A lista esta escondida do board deste projeto.</p>

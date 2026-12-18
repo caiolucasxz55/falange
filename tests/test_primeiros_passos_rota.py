@@ -82,3 +82,38 @@ def test_passos_ficam_feitos_quando_o_dado_existe(banco_temporario, monkeypatch)
 
     asyncio.run(fluxo())
 
+
+
+def test_token_so_conta_com_dono_ativo_e_sem_revogar(banco_temporario):  # noqa: F811
+    """`contar_vivos` segue a autenticacao: dono inativo ou token revogado nao conectam."""
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+    from backend.models import Papel, Usuario
+    from backend.repositorio import projetos as repo_projetos
+    from backend.repositorio import tokens_mcp as repo_tokens
+    from backend.repositorio import usuarios as repo_usuarios
+
+    async def fluxo():
+        engine = create_async_engine(banco_temporario)
+        fabrica = async_sessionmaker(engine, expire_on_commit=False)
+        try:
+            async with fabrica() as session:
+                projeto = await repo_projetos.buscar_padrao(session)
+                dona = await repo_usuarios.criar(session, {"email": "dona@teste.dev", "nome": "Dona", "papel": Papel.dev})
+                token = await repo_tokens.criar(session, dona.id, projeto.id, "notebook", "pfx00001", "hash-qualquer")
+                assert await repo_tokens.contar_vivos(session, projeto.id) == 1
+
+                # Dono desligado direto (sem o editar, que ja revogaria): o
+                # token nao foi revogado, mas a autenticacao o recusa.
+                (await session.get(Usuario, dona.id)).ativo = False
+                await session.commit()
+                assert await repo_tokens.contar_vivos(session, projeto.id) == 0
+
+                (await session.get(Usuario, dona.id)).ativo = True
+                await session.commit()
+                assert await repo_tokens.revogar(session, token.id)
+                assert await repo_tokens.contar_vivos(session, projeto.id) == 0
+        finally:
+            await engine.dispose()
+
+    asyncio.run(fluxo())

@@ -10,7 +10,7 @@ from typing import Optional
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.models import TokenMCP
+from backend.models import TokenMCP, Usuario
 
 
 def token_vivo(
@@ -29,12 +29,21 @@ def token_vivo(
 
 
 async def contar_vivos(session: AsyncSession, projeto_id: int) -> int:
-    """Tokens do projeto que ainda conectam: mesma regra de `token_vivo`."""
+    """Tokens do projeto que ainda conectam: a regra de `token_vivo` mais a da
+    autenticacao (seguranca/dependencias.py), que recusa o token de dono
+    inativo -- senao o passo "conectar a IA" diria feito com um token que so
+    da 401.
+    """
     agora = datetime.now(timezone.utc)
-    q = select(func.count(TokenMCP.id)).where(
-        TokenMCP.projeto_id == projeto_id,
-        TokenMCP.revogado_em.is_(None),
-        or_(TokenMCP.expira_em.is_(None), TokenMCP.expira_em > agora),
+    q = (
+        select(func.count(TokenMCP.id))
+        .join(Usuario, Usuario.id == TokenMCP.usuario_id)
+        .where(
+            TokenMCP.projeto_id == projeto_id,
+            TokenMCP.revogado_em.is_(None),
+            or_(TokenMCP.expira_em.is_(None), TokenMCP.expira_em > agora),
+            Usuario.ativo.is_(True),
+        )
     )
     return int((await session.execute(q)).scalar_one())
 
