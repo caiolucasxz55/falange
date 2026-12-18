@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { entrar, mensagemDoErro } from "@/lib/api";
+import { ApiError, entrar, mensagemDoErro } from "@/lib/api";
 import { useSessao } from "@/components/SessaoProvider";
 import { Botao } from "@/components/ui/Botao";
 import { Campo, Entrada } from "@/components/ui/Campo";
@@ -60,6 +60,20 @@ interface LoginProps {
 }
 
 /**
+ * O que fazer, conforme o erro: so o 401 e credencial errada. Servidor fora
+ * ou limite de tentativas pedem outra coisa, e mandar conferir a senha ali
+ * faria a pessoa redigitar o que ja estava certo. Nao ha troca de senha pelo
+ * admin (PATCH /usuarios nao mexe em senha): a dica nao promete isso.
+ */
+function dicaDoErro(e: unknown): string {
+  if (e instanceof ApiError && e.status === 401) {
+    return "Confira o email e a senha. Esqueceu a senha? Fale com um admin do time.";
+  }
+  if (e instanceof ApiError && e.status === 429) return "Muitas tentativas seguidas: espere um minuto e tente de novo.";
+  return "Sem resposta do servidor agora. Tente de novo em instantes.";
+}
+
+/**
  * Tela de entrada.
  *
  * A senha nunca sai daqui para o estado global nem para o localStorage: vai
@@ -70,7 +84,7 @@ export function Login({ onEntrou, onCancelar }: LoginProps = {}) {
   const { recarregar } = useSessao();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
-  const [erro, setErro] = useState<string | null>(null);
+  const [erro, setErro] = useState<{ mensagem: string; dica: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   async function submeter(evento: React.FormEvent) {
@@ -83,7 +97,7 @@ export function Login({ onEntrou, onCancelar }: LoginProps = {}) {
       onEntrou?.();
       recarregar();
     } catch (e) {
-      setErro(mensagemDoErro(e));
+      setErro({ mensagem: mensagemDoErro(e), dica: dicaDoErro(e) });
       setEnviando(false);
     }
   }
@@ -133,10 +147,9 @@ export function Login({ onEntrou, onCancelar }: LoginProps = {}) {
                 role="alert"
                 className="rounded-lg bg-perigo-fundo px-3 py-2 text-sm text-perigo"
               >
-                <p className="font-medium">{erro}</p>
+                <p className="font-medium">{erro.mensagem}</p>
                 <p className="mt-0.5">
-                  Confira o email e a senha. Esqueceu a senha? Um admin troca
-                  para voce.
+                  {erro.dica}
                 </p>
               </div>
             )}
