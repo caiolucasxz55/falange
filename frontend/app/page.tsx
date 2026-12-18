@@ -39,7 +39,7 @@ function BoardComDetalhe() {
   const { eu } = useSessao();
   // "Minhas" lembrado no navegador volta ligado ao recarregar. A sessao ja
   // chegou: a moldura so mostra a pagina depois de /eu responder.
-  const [filtros, setFiltros] = useState<FiltrosTask>(() => filtrosIniciais(eu?.usuario?.nome ?? null));
+  const [filtros, setFiltros] = useState<FiltrosTask>(() => filtrosIniciais(eu?.usuario));
   // Compartilhado com o topo: criar task ou mexer em nota na gaveta faz o
   // board buscar de novo.
   const { versao, recarregar } = useAtualizacao();

@@ -89,8 +89,9 @@ export function Board({ filtros, versao, onRecarregar, aberta }: BoardProps) {
   const { pode } = useSessao();
   const { notasAbertas, falhaNotas } = useAtualizacao();
   const [resultado, setResultado] = useState<Resultado | null>(null);
-  // Ultima leitura que deu certo: o polling que falha nao zera o "ha N min".
-  const [ultimaLeitura, setUltimaLeitura] = useState<number | null>(null);
+  // Ultima leitura que deu certo, por filtro: o polling que falha nao zera o
+  // "ha N min", e a leitura de um filtro nao fala pela de outro.
+  const [ultimaLeitura, setUltimaLeitura] = useState<{ chave: string; em: number } | null>(null);
   const chave = JSON.stringify(filtros);
 
   useEffect(() => {
@@ -99,7 +100,7 @@ export function Board({ filtros, versao, onRecarregar, aberta }: BoardProps) {
       .then((tasks) => {
         if (!ativo) return;
         setResultado({ chave, tipo: "ok", tasks });
-        setUltimaLeitura(Date.now());
+        setUltimaLeitura({ chave, em: Date.now() });
       })
       .catch((erro: unknown) => {
         if (ativo) setResultado({ chave, tipo: "erro", mensagem: mensagemDoErro(erro) });
@@ -182,9 +183,12 @@ export function Board({ filtros, versao, onRecarregar, aberta }: BoardProps) {
           )}
         </h2>
         <div className="flex items-center gap-3">
-          {ultimaLeitura !== null && (
+          {/* So sobre o filtro que esta na tela: trocando de filtro, a leitura
+              anterior nao fala pela nova. Depois de uma falha, segue dizendo
+              de quando e a ultima que deu certo. */}
+          {ultimaLeitura !== null && ultimaLeitura.chave === chave && !carregando && (
             <span className="text-sm text-tinta-suave" title="A lista atualiza sozinha a cada 15s enquanto a aba estiver visivel.">
-              {textoAtualizado(ultimaLeitura, Math.max(agora, ultimaLeitura))}
+              {textoAtualizado(ultimaLeitura.em, Math.max(agora, ultimaLeitura.em))}
             </span>
           )}
           <Botao onClick={onRecarregar}>Recarregar</Botao>

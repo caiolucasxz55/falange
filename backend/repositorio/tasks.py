@@ -128,7 +128,10 @@ async def listar(
     if status is not None:
         q = q.where(Task.status == status)
     if responsavel is not None:
-        q = q.where(Task.responsavel == responsavel)
+        # Como o vinculo com a conta (usuarios.buscar_por_nome): sem caixa e
+        # sem espaco nas pontas. Senao "Minhas" (?responsavel=Caio) perderia a
+        # task gravada como "caio", que esta ligada a mesma pessoa.
+        q = q.where(func.lower(func.trim(Task.responsavel)) == responsavel.strip().lower())
     if prioridade is not None:
         q = q.where(Task.prioridade == prioridade)
     return list((await session.scalars(q)).all())

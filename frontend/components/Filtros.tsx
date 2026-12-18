@@ -12,32 +12,33 @@ import {
   PRIORIDADES,
 } from "@/types/task";
 
-const CHAVE_MINHAS = "falange_filtro_minhas";
-
 /**
- * "Minhas" e preferencia de visualizacao deste navegador, como o projeto
- * (lib/projeto.ts): fica no localStorage, protegido, porque ler ou gravar
- * pode estourar em aba anonima.
+ * "Minhas" e preferencia de visualizacao, como o projeto (lib/projeto.ts):
+ * fica no localStorage, protegido, porque ler ou gravar pode estourar em aba
+ * anonima. A chave leva o id da conta: duas pessoas no mesmo navegador nao
+ * herdam o filtro uma da outra.
  */
-export function minhasLembrada(): boolean {
+const chaveMinhas = (usuarioId: number) => `falange_filtro_minhas:${usuarioId}`;
+
+export function minhasLembrada(usuarioId: number): boolean {
   try {
-    return window.localStorage.getItem(CHAVE_MINHAS) === "1";
+    return window.localStorage.getItem(chaveMinhas(usuarioId)) === "1";
   } catch {
     return false;
   }
 }
 
-function lembrarMinhas(ativa: boolean): void {
+function lembrarMinhas(usuarioId: number, ativa: boolean): void {
   try {
-    window.localStorage.setItem(CHAVE_MINHAS, ativa ? "1" : "0");
+    window.localStorage.setItem(chaveMinhas(usuarioId), ativa ? "1" : "0");
   } catch {
     // Sem onde guardar: vale ate recarregar.
   }
 }
 
-/** Os filtros com que o board abre: "Minhas" volta se estava ligado. */
-export function filtrosIniciais(meuNome: string | null): FiltrosTask {
-  return meuNome && minhasLembrada() ? { responsavel: meuNome } : {};
+/** Os filtros com que o board abre: "Minhas" volta se esta conta o deixou ligado. */
+export function filtrosIniciais(usuario: { id: number; nome: string } | null | undefined): FiltrosTask {
+  return usuario && minhasLembrada(usuario.id) ? { responsavel: usuario.nome } : {};
 }
 
 interface FiltrosProps {
@@ -53,7 +54,8 @@ interface FiltrosProps {
  */
 export function Filtros({ filtros, onMudar }: FiltrosProps) {
   const { eu } = useSessao();
-  const meuNome = eu?.usuario?.nome ?? null;
+  const usuario = eu?.usuario ?? null;
+  const meuNome = usuario?.nome ?? null;
   const minhas = meuNome !== null && filtros.responsavel === meuNome;
   const bloqueadas = filtros.bloqueada === "true";
   const algumAtivo = Boolean(filtros.bloco || filtros.prioridade || filtros.responsavel || filtros.bloqueada);
@@ -61,13 +63,15 @@ export function Filtros({ filtros, onMudar }: FiltrosProps) {
   // Toda mudanca passa por aqui: o "Minhas" lembrado acompanha o que vale,
   // tambem quando a pessoa digita outro nome no campo de responsavel.
   function mudar(novos: FiltrosTask) {
-    if (meuNome !== null) lembrarMinhas(novos.responsavel === meuNome);
+    if (usuario) lembrarMinhas(usuario.id, novos.responsavel === usuario.nome);
     onMudar(novos);
   }
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filtros do board">
-      <Chip ativo={!minhas && !bloqueadas} onClick={() => mudar({ ...filtros, responsavel: "", bloqueada: "" })}>
+      {/* "Todas" e a lista sem filtro nenhum: marcado so quando nada filtra, e
+          clicar tira tudo (os menus tambem), como o Limpar. */}
+      <Chip ativo={!algumAtivo} onClick={() => mudar({})}>
         Todas
       </Chip>
       {meuNome !== null && (
