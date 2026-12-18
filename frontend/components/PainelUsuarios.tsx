@@ -15,6 +15,7 @@ import { Carregando, ErroDeCarga } from "@/components/Estados";
 import { Botao } from "@/components/ui/Botao";
 import { Entrada, Escolha } from "@/components/ui/Campo";
 import { Etiqueta } from "@/components/ui/Etiqueta";
+import { type ItemMenu, Menu } from "@/components/ui/Menu";
 
 /** Papeis que um admin pode atribuir. `ia` fica fora: e conta de servico. */
 const PAPEIS: Papel[] = ["admin", "lead", "dev", "leitor"];
@@ -34,9 +35,11 @@ export function PainelUsuarios() {
   const { pode, eu } = useSessao();
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [versao, setVersao] = useState(0);
-  // Aberto de inicio: na rota /time ele e o assunto da pagina. Fechado fazia
-  // sentido quando dividia a barra lateral com outros seis paineis.
+  // Aberto de inicio: na rota /time ele e o assunto da pagina.
   const [aberto, setAberto] = useState(true);
+  // "Convidar" e a acao principal da pagina: abre o formulario da conta nova.
+  const [convidando, setConvidando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
 
   const podeGerir = pode("gerir_usuarios");
 
@@ -70,19 +73,46 @@ export function PainelUsuarios() {
 
   const recarregar = () => setVersao((v) => v + 1);
 
+  async function aplicar(acao: () => Promise<unknown>) {
+    setErro(null);
+    try {
+      await acao();
+      recarregar();
+    } catch (e) {
+      setErro(mensagemDoErro(e));
+    }
+  }
+
   return (
     <section className="mb-4 rounded-xl border border-linha p-4">
       {/* O titulo fora do botao: titulo dentro de botao some da lista de
           titulos do leitor de tela. */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-semibold text-tinta">Time</h2>
         <Botao variante="fantasma" tamanho="sm" aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
           {aberto ? "fechar" : "abrir"}
         </Botao>
+        {/* O unico botao preenchido da pagina. Com o formulario aberto, quem
+            assume e o "Criar conta" dele. */}
+        {aberto && !convidando && (
+          <Botao variante="primario" className="ml-auto" onClick={() => setConvidando(true)}>
+            Convidar
+          </Botao>
+        )}
       </div>
 
       {aberto && (
         <>
+          {convidando && (
+            <Novo
+              onCriado={() => {
+                setConvidando(false);
+                recarregar();
+              }}
+              onCancelar={() => setConvidando(false)}
+            />
+          )}
+
           {resultado === null && <Carregando />}
 
           {resultado?.tipo === "erro" && (
@@ -95,20 +125,36 @@ export function PainelUsuarios() {
             />
           )}
 
-          {resultado?.tipo === "ok" && (
-            <ul className="mt-3 flex flex-col gap-2">
-              {resultado.usuarios.map((usuario) => (
-                <Linha
-                  key={usuario.id}
-                  usuario={usuario}
-                  souEu={usuario.id === eu?.usuario?.id}
-                  onMudou={recarregar}
-                />
-              ))}
-            </ul>
+          {erro !== null && (
+            <p role="alert" className="mt-3 rounded-lg bg-perigo-fundo px-2 py-1 text-sm text-perigo">
+              {erro}
+            </p>
           )}
 
-          <Novo onCriado={recarregar} />
+          {resultado?.tipo === "ok" && (
+            <table className="mt-3 w-full text-left text-sm">
+              <thead className="text-tinta-suave">
+                <tr className="border-b border-linha">
+                  <th scope="col" className="py-2 pr-2 font-medium">Pessoa</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">Papel</th>
+                  <th scope="col" className="hidden py-2 pr-2 font-medium sm:table-cell">Situacao</th>
+                  <th scope="col" className="py-2 text-right font-medium">
+                    <span className="sr-only">Acoes</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {resultado.usuarios.map((usuario) => (
+                  <Linha
+                    key={usuario.id}
+                    usuario={usuario}
+                    souEu={usuario.id === eu?.usuario?.id}
+                    aplicar={aplicar}
+                  />
+                ))}
+              </tbody>
+            </table>
+          )}
         </>
       )}
     </section>
@@ -118,89 +164,59 @@ export function PainelUsuarios() {
 function Linha({
   usuario,
   souEu,
-  onMudou,
+  aplicar,
 }: {
   usuario: Usuario;
   souEu: boolean;
-  onMudou: () => void;
+  aplicar: (acao: () => Promise<unknown>) => void;
 }) {
-  const [erro, setErro] = useState<string | null>(null);
-  // A conta de servico nao se edita pela API; mostrar os controles seria
-  // prometer o que vai dar 403.
+  // A conta de servico nao se edita pela API; um menu seria prometer o que
+  // vai dar 403.
   const eServico = usuario.papel === "ia";
 
-  async function aplicar(acao: () => Promise<unknown>) {
-    setErro(null);
-    try {
-      await acao();
-      onMudou();
-    } catch (e) {
-      setErro(mensagemDoErro(e));
-    }
-  }
+  const itens: ItemMenu[] = eServico
+    ? []
+    : [
+        ...PAPEIS.filter((p) => p !== usuario.papel).map((papel) => ({
+          rotulo: `Tornar ${papel}`,
+          onEscolher: () => aplicar(() => editarUsuario(usuario.id, { papel })),
+        })),
+        {
+          rotulo: usuario.ativo ? "Desativar" : "Reativar",
+          perigo: usuario.ativo,
+          onEscolher: () => aplicar(() => editarUsuario(usuario.id, { ativo: !usuario.ativo })),
+        },
+        // Derruba as sessoes abertas sem mexer na conta.
+        { rotulo: "Cortar sessoes", onEscolher: () => aplicar(() => cortarSessoes(usuario.id)) },
+      ];
 
   return (
-    <li className="rounded-[10px] border border-linha bg-superficie-2 p-3 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <span className="font-medium text-tinta">{usuario.nome}</span>
-          {souEu && <span className="ml-1 text-xs text-tinta-suave">(voce)</span>}
-          <span className="ml-2 text-xs text-tinta-suave">{usuario.email}</span>
-          {!usuario.ativo && <Etiqueta className="ml-2">inativo</Etiqueta>}
-        </div>
-
+    <tr className="border-b border-linha last:border-b-0">
+      <td className="py-2 pr-2 align-top">
+        <span className="font-medium text-tinta">{usuario.nome}</span>
+        {souEu && <span className="ml-1 text-xs text-tinta-suave">(voce)</span>}
+        <span className="block text-xs text-tinta-suave">{usuario.email}</span>
+      </td>
+      <td className="py-2 pr-2 align-top">
+        <Etiqueta>{eServico ? "IA" : usuario.papel}</Etiqueta>
+      </td>
+      <td className="hidden py-2 pr-2 align-top sm:table-cell">
         {eServico ? (
           <span className="text-xs text-tinta-suave">conta de servico do MCP</span>
+        ) : usuario.ativo ? (
+          <span className="text-tinta-suave">ativo</span>
         ) : (
-          <div className="flex flex-wrap items-center gap-1">
-            <Escolha
-              value={usuario.papel}
-              aria-label={`Papel de ${usuario.nome}`}
-              onChange={(e) =>
-                aplicar(() =>
-                  editarUsuario(usuario.id, { papel: e.target.value as Papel }),
-                )
-              }
-            >
-              {PAPEIS.map((papel) => (
-                <option key={papel} value={papel}>
-                  {papel}
-                </option>
-              ))}
-            </Escolha>
-
-            <Botao
-              variante="fantasma"
-              tamanho="sm"
-              onClick={() =>
-                aplicar(() => editarUsuario(usuario.id, { ativo: !usuario.ativo }))
-              }
-            >
-              {usuario.ativo ? "desativar" : "reativar"}
-            </Botao>
-
-            <Botao
-              variante="fantasma"
-              tamanho="sm"
-              onClick={() => aplicar(() => cortarSessoes(usuario.id))}
-              title="Derruba as sessoes abertas sem mexer na conta"
-            >
-              cortar sessoes
-            </Botao>
-          </div>
+          <Etiqueta tom="aviso">inativo</Etiqueta>
         )}
-      </div>
-
-      {erro !== null && (
-        <p role="alert" className="mt-2 rounded-lg bg-perigo-fundo px-2 py-1 text-sm text-perigo">
-          {erro}
-        </p>
-      )}
-    </li>
+      </td>
+      <td className="py-1 text-right align-top">
+        {itens.length > 0 && <Menu rotulo={`Acoes de ${usuario.nome}`} itens={itens} alinharDireita />}
+      </td>
+    </tr>
   );
 }
 
-function Novo({ onCriado }: { onCriado: () => void }) {
+function Novo({ onCriado, onCancelar }: { onCriado: () => void; onCancelar: () => void }) {
   const [email, setEmail] = useState("");
   const [nome, setNome] = useState("");
   const [senha, setSenha] = useState("");
@@ -222,7 +238,7 @@ function Novo({ onCriado }: { onCriado: () => void }) {
   }
 
   return (
-    <form onSubmit={submeter} className="mt-3 border-t border-linha pt-3">
+    <form onSubmit={submeter} className="mt-3 rounded-[10px] border border-linha bg-superficie-2 p-3">
       <p className="mb-2 text-sm text-tinta-suave">
         Nova conta. Nao ha convite por email: entregue a senha a pessoa e peca
         que ela troque.
@@ -263,7 +279,10 @@ function Novo({ onCriado }: { onCriado: () => void }) {
             ))}
           </Escolha>
           <Botao type="submit" variante="primario">
-            Criar
+            Criar conta
+          </Botao>
+          <Botao variante="fantasma" onClick={onCancelar}>
+            Cancelar
           </Botao>
         </div>
       </div>

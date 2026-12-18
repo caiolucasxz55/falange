@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { useAtualizacao } from "@/components/Atualizacao";
@@ -44,6 +45,9 @@ export function AcoesRapidas() {
   }
 
   const cria = pode("criar_task");
+  // Uma acao principal por tela, e ela e o unico botao preenchido: no Time a
+  // principal e Convidar, entao Nova task segue ali, mas secundaria.
+  const principalDaPagina = usePathname() !== "/time";
 
   return (
     <div className="flex items-center gap-2">
@@ -60,7 +64,7 @@ export function AcoesRapidas() {
       {cria && (
         <Botao
           ref={origemNovaTask}
-          variante="primario"
+          variante={principalDaPagina ? "primario" : "secundario"}
           onClick={() => abrirGaveta("nova-task")}
           aria-haspopup="dialog"
           aria-keyshortcuts="c"

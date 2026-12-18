@@ -159,6 +159,10 @@ export function PainelEvolucao() {
 
   const { throughput, tempo_de_ciclo: ciclo, marcos } = dados;
   const total = throughput.concluidas.reduce((a, b) => a + b, 0);
+  // A semana corrente e a ultima da serie (as semanas vem da mais antiga
+  // para a mais nova, comecando na segunda).
+  const naSemana = throughput.concluidas.at(-1) ?? 0;
+  const emRisco = marcos.filter((m) => m.veredito === "em_risco" || m.veredito === "atrasado").length;
 
   return (
     <section className="mt-4 rounded-xl border border-linha bg-superficie p-4">
@@ -176,26 +180,27 @@ export function PainelEvolucao() {
         </p>
       )}
 
+      {/* Os numeros que respondem "como estamos", antes dos graficos que
+          explicam o porque. */}
+      <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Numero rotulo="Concluidas nesta semana" valor={String(naSemana)} />
+        <Numero
+          rotulo="Tempo de ciclo (mediana)"
+          valor={ciclo.mediana_dias === null ? "-" : `${ciclo.mediana_dias.toLocaleString("pt-BR")}d`}
+          nota={ciclo.mediana_dias === null ? "ainda nao da para saber" : `n=${ciclo.n}${ciclo.n < 5 ? ", amostra pequena" : ""}`}
+        />
+        <Numero
+          rotulo="Marcos em risco"
+          valor={String(emRisco)}
+          nota={marcos.length === 0 ? "nenhum marco com data" : `de ${marcos.length} marco${marcos.length > 1 ? "s" : ""}`}
+          alerta={emRisco > 0}
+        />
+      </dl>
+
       <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-tinta-suave">
         <span>
           <strong className="text-tinta">{total}</strong> concluidas em 8
           semanas
-        </span>
-        <span>
-          ciclo mediano:{" "}
-          {ciclo.mediana_dias === null ? (
-            // Nulo e nao zero: zero diria "o time entrega
-            // instantaneamente"; nulo diz "ainda nao da para saber".
-            <span className="text-tinta-suave">ainda nao da para saber</span>
-          ) : (
-            <>
-              <strong className="text-tinta">{ciclo.mediana_dias}d</strong>{" "}
-              <span className="text-tinta-suave">
-                (n={ciclo.n}
-                {ciclo.n < 5 && ", amostra pequena"})
-              </span>
-            </>
-          )}
         </span>
       </div>
 
@@ -238,5 +243,16 @@ export function PainelEvolucao() {
         </>
       )}
     </section>
+  );
+}
+
+/** Um numero-chave do topo: grande, com o rotulo em cima e a ressalva embaixo. */
+function Numero({ rotulo, valor, nota, alerta = false }: { rotulo: string; valor: string; nota?: string; alerta?: boolean }) {
+  return (
+    <div className={`rounded-[10px] border p-3 ${alerta ? "border-aviso bg-aviso-fundo" : "border-linha bg-superficie-2"}`}>
+      <dt className="text-sm text-tinta-suave">{rotulo}</dt>
+      <dd className="mt-1 text-xl font-semibold text-tinta">{valor}</dd>
+      {nota && <dd className="text-xs text-tinta-suave">{nota}</dd>}
+    </div>
   );
 }
