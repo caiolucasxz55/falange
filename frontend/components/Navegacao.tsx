@@ -30,9 +30,12 @@ function ativa(atual: string, href: string): boolean {
   return atual === href || atual.startsWith(`${href}/`);
 }
 
+/** Paginas fora da navegacao principal (a Ajuda mora no rodape da barra). */
+const OUTRAS: readonly { href: string; rotulo: string }[] = [{ href: "/ajuda", rotulo: "Ajuda" }];
+
 /** A pagina da rota atual, para o titulo do topo. */
-export function paginaDe(atual: string): Pagina | undefined {
-  return PAGINAS.find((p) => ativa(atual, p.href));
+export function paginaDe(atual: string): { href: string; rotulo: string } | undefined {
+  return PAGINAS.find((p) => ativa(atual, p.href)) ?? OUTRAS.find((p) => ativa(atual, p.href));
 }
 
 interface NavegacaoProps {

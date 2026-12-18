@@ -21,6 +21,7 @@ from backend.rotas import (
     configuracao,
     marcos,
     notas,
+    primeiros_passos,
     projetos,
     saude,
     sessao,
@@ -52,6 +53,7 @@ app.include_router(campanha.rotas)
 app.include_router(configuracao.rotas)
 app.include_router(aprendizado.rotas)
 app.include_router(autonomia.rotas)
+app.include_router(primeiros_passos.rotas)
 
 
 @app.on_event("startup")

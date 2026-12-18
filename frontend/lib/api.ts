@@ -24,6 +24,7 @@ import type {
   NovoUsuario,
   Preferencia,
   Priorizacao,
+  PrimeirosPassos,
   Projeto,
   ProjetoAtual,
   SessaoAberta,
@@ -83,6 +84,11 @@ export function verTask(taskId: number): Promise<Task> {
 /** GET /tasks/{taskId}/evidencias. As provas, inclusive as que nao fecham criterio. */
 export function listarEvidencias(taskId: number): Promise<Evidencia[]> {
   return pedir<Evidencia[]>(`/tasks/${taskId}/evidencias`);
+}
+
+/** GET /primeiros-passos. Os quatro passos do projeto, no alcance de quem pede. */
+export function verPrimeirosPassos(): Promise<PrimeirosPassos> {
+  return pedir<PrimeirosPassos>("/primeiros-passos");
 }
 
 /** GET /calibracao. O que cada estimativa valeu na pratica neste projeto. */

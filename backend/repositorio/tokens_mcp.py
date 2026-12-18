@@ -7,7 +7,7 @@ Como no resto do pacote: nao levanta `HTTPException`. Devolve `None`,
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.models import TokenMCP
@@ -26,6 +26,17 @@ def token_vivo(
     if token.expira_em is None:
         return True
     return token.expira_em > (agora or datetime.now(timezone.utc))
+
+
+async def contar_vivos(session: AsyncSession, projeto_id: int) -> int:
+    """Tokens do projeto que ainda conectam: mesma regra de `token_vivo`."""
+    agora = datetime.now(timezone.utc)
+    q = select(func.count(TokenMCP.id)).where(
+        TokenMCP.projeto_id == projeto_id,
+        TokenMCP.revogado_em.is_(None),
+        or_(TokenMCP.expira_em.is_(None), TokenMCP.expira_em > agora),
+    )
+    return int((await session.execute(q)).scalar_one())
 
 
 async def criar(

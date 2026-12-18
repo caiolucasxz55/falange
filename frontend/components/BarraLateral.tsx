@@ -1,13 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useId, useState, useSyncExternalStore } from "react";
 
-import { useComandos } from "@/components/Comandos";
 import { Hamburguer, Interrogacao, Seta } from "@/components/icones";
 import { MenuUsuario } from "@/components/MenuUsuario";
 import { Navegacao } from "@/components/Navegacao";
 import { SeletorProjeto } from "@/components/SeletorProjeto";
-import { Botao } from "@/components/ui/Botao";
 import { BotaoIcone } from "@/components/ui/BotaoIcone";
 
 const CHAVE_RECOLHIDA = "falange_barra_recolhida";
@@ -53,7 +53,7 @@ interface BarraLateralProps {
  * faixa no topo com um botao de menu, porque 232px nao cabem do lado.
  */
 export function BarraLateral({ onEntrar }: BarraLateralProps) {
-  const { abrirAtalhos } = useComandos();
+  const rota = usePathname();
   const desktop = useDesktop();
   const [recolhidaGuardada, setRecolhidaGuardada] = useState(lerRecolhida);
   const [menuAberto, setMenuAberto] = useState(false);
@@ -108,16 +108,20 @@ export function BarraLateral({ onEntrar }: BarraLateralProps) {
         </div>
 
         <div className="flex flex-col gap-1 border-t border-linha pt-3">
-          <Botao
-            variante="fantasma"
-            onClick={abrirAtalhos}
+          {/* A pagina de ajuda (primeiros passos e atalhos); a lista de atalhos
+              segue no "?", na paleta e na propria pagina. */}
+          <Link
+            href="/ajuda"
+            onClick={() => setMenuAberto(false)}
+            aria-current={rota === "/ajuda" ? "page" : undefined}
             title={recolhida ? "Ajuda" : undefined}
-            aria-keyshortcuts="Shift+?"
-            className={`px-2.5 ${recolhida ? "" : "justify-start"}`}
+            className={`flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 font-medium sm:min-h-[38px] ${
+              recolhida ? "justify-center" : ""
+            } ${rota === "/ajuda" ? "bg-tinta/10 text-tinta" : "text-tinta-suave hover:bg-tinta/10 hover:text-tinta"}`}
           >
             <Interrogacao tamanho={18} />
-            <span className={recolhida ? "sr-only" : "text-tinta-suave"}>Ajuda</span>
-          </Botao>
+            <span className={recolhida ? "sr-only" : ""}>Ajuda</span>
+          </Link>
           <MenuUsuario onEntrar={onEntrar} recolhida={recolhida} />
           <div className={`hidden md:flex ${recolhida ? "justify-center" : "justify-end"}`}>
             <BotaoIcone rotulo={recolhida ? "Abrir barra lateral" : "Recolher barra lateral"} onClick={alternar}>

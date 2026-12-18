@@ -6,6 +6,7 @@ import { useAtualizacao } from "@/components/Atualizacao";
 import { ErroDeCarga } from "@/components/Estados";
 import { Vazio } from "@/components/ui/Vazio";
 import { useSessao } from "@/components/SessaoProvider";
+import { esconderPassos, PrimeirosPassos, passosEscondidos } from "@/components/PrimeirosPassos";
 import { TaskCard } from "@/components/TaskCard";
 import { Botao } from "@/components/ui/Botao";
 import { listarTasks, mensagemDoErro } from "@/lib/api";
@@ -147,6 +148,9 @@ export function Board({ filtros, versao, onRecarregar, aberta }: BoardProps) {
     onRecarregar();
   }
   const tasks = resultado?.tipo === "ok" ? resultado.tasks : [];
+  // Sem filtro e sem task nenhuma: o projeto esta vazio, nao a busca.
+  const projetoVazio = !carregando && resultado?.tipo === "ok" && tasks.length === 0 && !comFiltro;
+  const [escondidos, setEscondidos] = useState(passosEscondidos);
 
   // Notas abertas por task, para o card mostrar o que esta pendente nela.
   // A lista vem do provider (a mesma do contador do cabecalho), buscada a
@@ -210,51 +214,65 @@ export function Board({ filtros, versao, onRecarregar, aberta }: BoardProps) {
         />
       )}
 
-      {/* No celular as colunas ficam lado a lado e rolam na horizontal: uma
-          embaixo da outra, a coluna Concluida ficava a metros de rolagem. */}
-      <div
-        aria-busy={carregando}
-        // Largura minima por coluna: com o painel de detalhe aberto ao lado, o
-        // board encolhe e rola dentro dele, sem card espremido nem coberto.
-        className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-[repeat(3,minmax(13rem,1fr))] md:px-0"
-      >
-        {STATUS.map((status) => {
-          // O backend ja devolve por prioridade; filtrar preserva a ordem.
-          const daColuna = tasks.filter((t) => t.status === status);
-          return (
-            <div
-              key={status}
-              className="w-[18rem] shrink-0 snap-start rounded-xl bg-superficie-2 p-2 md:w-auto"
-            >
-              <h3 className="mb-2 px-1 text-base font-semibold text-tinta">
-                {ROTULO_COLUNA[status]}
-                {/* Contagem so com dado: no erro, "(0)" diria "vazio". */}
-                {!carregando && resultado?.tipo === "ok" && (
-                  <span className="ml-1 text-tinta-suave">({daColuna.length})</span>
-                )}
-              </h3>
-              <div className="space-y-2">
-                {daColuna.map((task) => (
-                  <TaskCard
-                    key={task.id}
-                    task={task}
-                    travando={travando.get(task.id) ?? 0}
-                    statusDe={statusDe}
-                    notas={notasPorTask.get(task.id) ?? []}
-                    aberta={task.id === aberta}
-                  />
-                ))}
-                {carregando && daColuna.length === 0 && <Esqueleto />}
-                {!carregando && daColuna.length === 0 && resultado?.tipo === "ok" && (
-                  <Vazio className="px-1 py-4 text-center">
-                    {vazio(status, comFiltro, cria, move)}
-                  </Vazio>
-                )}
+      {projetoVazio && !escondidos ? (
+        // Projeto sem task nenhuma: tres colunas vazias nao dizem por onde
+        // comecar. Os primeiros passos dizem, e escondidos voltam em /ajuda.
+        <PrimeirosPassos
+          versao={versao}
+          onEsconder={() => {
+            esconderPassos(true);
+            setEscondidos(true);
+          }}
+        />
+      ) : (
+        <>
+        {/* No celular as colunas ficam lado a lado e rolam na horizontal: uma
+            embaixo da outra, a coluna Concluida ficava a metros de rolagem. */}
+        <div
+          aria-busy={carregando}
+          // Largura minima por coluna: com o painel de detalhe aberto ao lado, o
+          // board encolhe e rola dentro dele, sem card espremido nem coberto.
+          className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-[repeat(3,minmax(13rem,1fr))] md:px-0"
+        >
+          {STATUS.map((status) => {
+            // O backend ja devolve por prioridade; filtrar preserva a ordem.
+            const daColuna = tasks.filter((t) => t.status === status);
+            return (
+              <div
+                key={status}
+                className="w-[18rem] shrink-0 snap-start rounded-xl bg-superficie-2 p-2 md:w-auto"
+              >
+                <h3 className="mb-2 px-1 text-base font-semibold text-tinta">
+                  {ROTULO_COLUNA[status]}
+                  {/* Contagem so com dado: no erro, "(0)" diria "vazio". */}
+                  {!carregando && resultado?.tipo === "ok" && (
+                    <span className="ml-1 text-tinta-suave">({daColuna.length})</span>
+                  )}
+                </h3>
+                <div className="space-y-2">
+                  {daColuna.map((task) => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      travando={travando.get(task.id) ?? 0}
+                      statusDe={statusDe}
+                      notas={notasPorTask.get(task.id) ?? []}
+                      aberta={task.id === aberta}
+                    />
+                  ))}
+                  {carregando && daColuna.length === 0 && <Esqueleto />}
+                  {!carregando && daColuna.length === 0 && resultado?.tipo === "ok" && (
+                    <Vazio className="px-1 py-4 text-center">
+                      {vazio(status, comFiltro, cria, move)}
+                    </Vazio>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+        </>
+      )}
     </section>
   );
 }

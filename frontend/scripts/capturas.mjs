@@ -42,6 +42,7 @@ const ROTAS = [
   { nome: "evolucao", caminho: "/evolucao" },
   { nome: "aprendizado", caminho: "/aprendizado" },
   { nome: "time", caminho: "/time" },
+  { nome: "ajuda", caminho: "/ajuda" },
 ];
 
 const LARGURAS = [

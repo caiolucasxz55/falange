@@ -172,6 +172,17 @@ function Conteudo() {
       });
     }
     comandos.push({
+      chave: "pagina-/ajuda",
+      rotulo: "Ir para Ajuda",
+      tipo: "pagina",
+      icone: <Interrogacao />,
+      busca: "primeiros passos",
+      executar: () => {
+        fecharPaleta();
+        router.push("/ajuda");
+      },
+    });
+    comandos.push({
       chave: "atalhos",
       rotulo: "Atalhos de teclado",
       tipo: "ajuda",

@@ -183,6 +183,23 @@ export function diasDesde(iso: string): number {
   return Math.max(0, Math.floor(ms / 86_400_000));
 }
 
+/** Um dos primeiros passos do projeto (GET /primeiros-passos). */
+export interface PassoInicial {
+  id: "criar_task" | "conectar_ia" | "convidar_time" | "definir_marco";
+  titulo: string;
+  feito: boolean;
+  /** O que fazer, ou o que ja aconteceu, ja no alcance do papel de quem le. */
+  texto: string;
+  /** "nova-task" abre a gaveta; o resto e rota. null: o papel nao alcanca, ou ja esta feito. */
+  acao: { rotulo: string; destino: string } | null;
+}
+
+export interface PrimeirosPassos {
+  passos: PassoInicial[];
+  feitos: number;
+  total: number;
+}
+
 /** A prova ligada a uma task (GET /tasks/{id}/evidencias). */
 export interface Evidencia {
   id: number;

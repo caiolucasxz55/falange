@@ -111,6 +111,12 @@ async def existe_conta_humana(session: AsyncSession) -> bool:
     return (await session.scalars(q)).first() is not None
 
 
+async def contar_pessoas_ativas(session: AsyncSession) -> int:
+    """Contas de gente ativas: a conta de servico da IA nao e do time."""
+    q = select(func.count(Usuario.id)).where(Usuario.papel != Papel.ia, Usuario.ativo.is_(True))
+    return int((await session.execute(q)).scalar_one())
+
+
 async def contar_por_papel(session: AsyncSession, papel: Papel) -> int:
     q = select(func.count(Usuario.id)).where(
         Usuario.papel == papel, Usuario.ativo.is_(True)

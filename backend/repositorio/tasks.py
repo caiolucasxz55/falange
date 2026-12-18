@@ -110,6 +110,12 @@ async def existe_em_outro_projeto(
     return task is not None and task.projeto_id != projeto_id
 
 
+async def contar(session: AsyncSession, projeto_id: int) -> int:
+    """Tasks do projeto, de qualquer status (os primeiros passos)."""
+    q = select(func.count(Task.id)).where(Task.projeto_id == projeto_id)
+    return int((await session.execute(q)).scalar_one())
+
+
 async def listar(
     session: AsyncSession,
     projeto_id: int,

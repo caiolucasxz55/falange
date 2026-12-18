@@ -7,10 +7,16 @@ Como no resto do pacote: nao levanta `HTTPException`. Devolve `None`,
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.models import Marco, Task
+
+
+async def contar(session: AsyncSession, projeto_id: int) -> int:
+    """Marcos do projeto, abertos ou fechados (os primeiros passos)."""
+    q = select(func.count(Marco.id)).where(Marco.projeto_id == projeto_id)
+    return int((await session.execute(q)).scalar_one())
 
 
 async def listar(
