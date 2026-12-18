@@ -19,6 +19,7 @@ import { Etiqueta } from "@/components/ui/Etiqueta";
 import { Menu } from "@/components/ui/Menu";
 import { Segmentado } from "@/components/ui/Segmentado";
 import { Vazio } from "@/components/ui/Vazio";
+import { DicaTermo } from "@/components/DicaTermo";
 import {
   adicionarDependencia,
   ApiError,
@@ -440,9 +441,14 @@ function Corpo({ dados, idTitulo, titulo, onFechar, onMudou }: CorpoProps) {
           </section>
 
           <section aria-labelledby={`${idTitulo}-criterios`}>
-            <h3 id={`${idTitulo}-criterios`} className="text-sm font-semibold text-tinta">
-              Criterios {total > 0 && <span className="font-normal text-tinta-suave">({provados}/{total} com prova)</span>}
-            </h3>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* O ? fica ao lado do titulo, fora dele: dentro, o botao entraria no nome da secao. */}
+              <h3 id={`${idTitulo}-criterios`} className="text-sm font-semibold text-tinta">
+                Criterios de aceite
+                {total > 0 && <span className="font-normal text-tinta-suave"> ({provados}/{total} com prova)</span>}
+              </h3>
+              <DicaTermo termo="criterio" />
+            </div>
             {total === 0 ? (
               <p className="mt-1 text-sm text-tinta-suave">Sem criterio de aceite: concluir nao tem o que provar.</p>
             ) : (
@@ -512,20 +518,26 @@ function Corpo({ dados, idTitulo, titulo, onFechar, onMudou }: CorpoProps) {
               {
                 id: "provas",
                 rotulo: `Provas (${dados.evidencias.length})`,
-                conteudo:
-                  dados.evidencias.length === 0 ? (
-                    <Vazio>Nenhuma prova registrada. A prova vem do commit que cita #{task.id}, pelo MCP.</Vazio>
-                  ) : (
-                    <ul className="space-y-2">
-                      {dados.evidencias.map((ev) => (
-                        <li key={ev.id} className="rounded-lg bg-superficie-2 p-2 text-sm text-tinta">
-                          <span className="font-medium">{ev.tipo}</span>
-                          {ev.referencia && <code className="ml-1 font-mono">{ev.referencia}</code>}
-                          {ev.resumo && <p className="mt-0.5 text-tinta-suave">{ev.resumo}</p>}
-                        </li>
-                      ))}
-                    </ul>
-                  ),
+                conteudo: (
+                  <>
+                    <div className="mb-2 flex items-center gap-1.5 text-sm text-tinta-suave">
+                      O que conta como prova <DicaTermo termo="evidencia" />
+                    </div>
+                    {dados.evidencias.length === 0 ? (
+                      <Vazio>Nenhuma prova registrada. A prova vem do commit que cita #{task.id}, pelo MCP.</Vazio>
+                    ) : (
+                      <ul className="space-y-2">
+                        {dados.evidencias.map((ev) => (
+                          <li key={ev.id} className="rounded-lg bg-superficie-2 p-2 text-sm text-tinta">
+                            <span className="font-medium">{ev.tipo}</span>
+                            {ev.referencia && <code className="ml-1 font-mono">{ev.referencia}</code>}
+                            {ev.resumo && <p className="mt-0.5 text-tinta-suave">{ev.resumo}</p>}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                ),
               },
             ]}
           />
@@ -781,7 +793,7 @@ function Dependencias({
               className="w-36"
             />
             <Botao type="submit" tamanho="sm" variante="primario" carregando={ocupado}>
-              Confirmar
+              Adicionar dependencia
             </Botao>
             <Botao tamanho="sm" variante="fantasma" onClick={() => setAdicionando(false)}>
               Cancelar

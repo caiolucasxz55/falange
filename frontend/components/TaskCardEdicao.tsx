@@ -6,6 +6,7 @@ import { AvisoMarcos, marcoDoSelect, OpcoesMarco, useMarcos } from "@/components
 import { useSessao } from "@/components/SessaoProvider";
 import { Botao } from "@/components/ui/Botao";
 import { AreaTexto, Entrada, Escolha } from "@/components/ui/Campo";
+import { rotuloEstimativa } from "@/lib/glossario";
 
 import {
   BLOCOS,
@@ -114,7 +115,7 @@ export function TaskCardEdicao({
         >
           {ESTIMATIVAS.map((item) => (
             <option key={item} value={item}>
-              {item}
+              {rotuloEstimativa(item)}
             </option>
           ))}
         </Escolha>

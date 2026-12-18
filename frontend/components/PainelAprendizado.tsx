@@ -14,6 +14,7 @@ import { Carregando, ErroDeCarga } from "@/components/Estados";
 import { Vazio } from "@/components/ui/Vazio";
 import { Botao } from "@/components/ui/Botao";
 import { Etiqueta, type TomEtiqueta } from "@/components/ui/Etiqueta";
+import { DicaTermo } from "@/components/DicaTermo";
 
 // Fora da faixa e o que pede atencao: so ele leva cor.
 const TOM_VEREDITO: Record<ClasseCalibrada["veredito"], TomEtiqueta> = {
@@ -97,7 +98,11 @@ export function PainelAprendizado() {
         />
       )}
 
-      <h3 className="mt-4 text-sm font-semibold text-tinta">Estimativas</h3>
+      <div className="mt-4 flex items-center gap-1.5">
+        {/* O ? fica ao lado do titulo, fora dele: dentro, o botao entraria no nome da secao. */}
+        <h3 className="text-sm font-semibold text-tinta">Estimativas: a calibracao</h3>
+        <DicaTermo termo="calibracao" />
+      </div>
       {classes.length === 0 ? (
         <p className="mt-1 text-sm text-tinta-suave">
           Ainda sem task concluida com os dois marcos de tempo.
@@ -160,7 +165,10 @@ export function PainelAprendizado() {
         </>
       )}
 
-      <h3 className="mt-4 text-sm font-semibold text-tinta">Preferencias ativas</h3>
+      <div className="mt-4 flex items-center gap-1.5">
+        <h3 className="text-sm font-semibold text-tinta">Preferencias ativas</h3>
+        <DicaTermo termo="preferencia" />
+      </div>
       {ativas.length === 0 ? (
         <Vazio className="mt-1">
           Nenhuma ainda. Uma preferencia nasce de um padrao do time confirmado

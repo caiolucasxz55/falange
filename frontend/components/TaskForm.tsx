@@ -7,6 +7,8 @@ import { AvisoMarcos, marcoDoSelect, OpcoesMarco, useMarcos } from "@/components
 import { useSessao } from "@/components/SessaoProvider";
 import { Botao } from "@/components/ui/Botao";
 import { AreaTexto, Campo, Entrada, Escolha } from "@/components/ui/Campo";
+import { DicaTermo } from "@/components/DicaTermo";
+import { rotuloEstimativa } from "@/lib/glossario";
 import {
   BLOCOS,
   type Bloco,
@@ -108,8 +110,10 @@ export function TaskForm({ onCriada }: TaskFormProps) {
         />
       </Campo>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Campo rotulo="Estimativa">
+      {/* Um embaixo do outro: com o significado ("P - de meio dia a um dia e
+          meio"), a estimativa nao cabe em meia gaveta. */}
+      <div className="flex flex-col gap-3">
+        <Campo rotulo="Estimativa" dica={<DicaTermo termo="estimativa" />}>
           <Escolha
             value={campos.estimativa}
             onChange={(e) => {
@@ -118,8 +122,9 @@ export function TaskForm({ onCriada }: TaskFormProps) {
             }}
           >
             {ESTIMATIVAS.map((estimativa) => (
+              // Com o significado: "PP" sozinho nao diz nada a quem chegou agora.
               <option key={estimativa} value={estimativa}>
-                {estimativa}
+                {rotuloEstimativa(estimativa)}
               </option>
             ))}
           </Escolha>

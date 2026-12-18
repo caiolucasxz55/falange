@@ -36,20 +36,31 @@ interface CampoProps {
   rotuloOculto?: boolean;
   ajuda?: ReactNode;
   erro?: ReactNode;
+  /** O "?" do conceito, ao lado do rotulo e fora do <label> (botao dentro de label e interativo aninhado). */
+  dica?: ReactNode;
   className?: string;
   children: ReactNode;
 }
 
-export function Campo({ rotulo, rotuloOculto = false, ajuda, erro, className = "", children }: CampoProps) {
+export function Campo({ rotulo, rotuloOculto = false, ajuda, erro, dica, className = "", children }: CampoProps) {
   const id = useId();
   const idAjuda = ajuda ? `${id}-ajuda` : undefined;
   const idErro = erro ? `${id}-erro` : undefined;
   const descricao = [idAjuda, idErro].filter(Boolean).join(" ") || undefined;
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
-      <label htmlFor={id} className={rotuloOculto ? "sr-only" : "text-sm font-medium text-tinta"}>
-        {rotulo}
-      </label>
+      {dica && !rotuloOculto ? (
+        <span className="flex items-center gap-1.5">
+          <label htmlFor={id} className="text-sm font-medium text-tinta">
+            {rotulo}
+          </label>
+          {dica}
+        </span>
+      ) : (
+        <label htmlFor={id} className={rotuloOculto ? "sr-only" : "text-sm font-medium text-tinta"}>
+          {rotulo}
+        </label>
+      )}
       <LigacaoCampo value={{ id, descricao, invalido: Boolean(erro) }}>{children}</LigacaoCampo>
       {ajuda && (
         <p id={idAjuda} className="text-xs text-tinta-suave">

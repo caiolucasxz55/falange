@@ -8,6 +8,7 @@ import type { Autonomia, NivelAutonomia } from "@/types/task";
 import { Carregando, ErroDeCarga } from "@/components/Estados";
 import { Botao } from "@/components/ui/Botao";
 import { Etiqueta, type TomEtiqueta } from "@/components/ui/Etiqueta";
+import { DicaTermo } from "@/components/DicaTermo";
 
 const ROTULO_NIVEL: Record<NivelAutonomia, string> = {
   perguntar: "pergunta sempre",
@@ -75,7 +76,11 @@ export function PainelAutonomia() {
 
   return (
     <section className="mt-4 rounded-xl border border-linha bg-superficie p-4">
-      <h2 className="text-lg font-semibold text-tinta">Autonomia da IA</h2>
+      <div className="flex items-center gap-1.5">
+        {/* O ? fica ao lado do titulo, fora dele: dentro, o botao entraria no nome da secao. */}
+        <h2 className="text-lg font-semibold text-tinta">Autonomia da IA</h2>
+        <DicaTermo termo="autonomia" />
+      </div>
       <p className="mt-1 text-sm text-tinta-suave">
         Promover e de admin ou lead: a API recusa promocao vinda da IA,
         entao ela pode pedir, mas quem sobe a confianca e uma pessoa.

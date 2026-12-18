@@ -16,6 +16,7 @@ import { Vazio } from "@/components/ui/Vazio";
 import { Botao } from "@/components/ui/Botao";
 import { Entrada } from "@/components/ui/Campo";
 import { Etiqueta } from "@/components/ui/Etiqueta";
+import { DicaTermo } from "@/components/DicaTermo";
 
 /** "02/11/26" a partir de "2026-11-02", sem passar por fuso.
  *
@@ -96,7 +97,11 @@ export function PainelMarcos() {
 
   return (
     <section className="mt-4 rounded-xl border border-linha bg-superficie p-4">
-      <h2 className="text-lg font-semibold text-tinta">Marcos</h2>
+      <div className="flex items-center gap-1.5">
+        {/* O ? fica ao lado do titulo, fora dele: dentro, o botao entraria no nome da secao. */}
+        <h2 className="text-lg font-semibold text-tinta">Marcos</h2>
+        <DicaTermo termo="marco" />
+      </div>
       <p className="mt-1 text-sm text-tinta-suave">
         A entrega com data. Da dado real a &quot;pre-requisito de uma entrega
         proxima&quot; na regra de prioridade: task de marco que vence em ate 7

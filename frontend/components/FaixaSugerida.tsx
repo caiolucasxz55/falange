@@ -132,7 +132,9 @@ export function FaixaSugerida({ versao }: FaixaSugeridaProps) {
             </>
           )}
           {dados && !primeira && (
-            <span className="text-tinta-suave">Nenhuma task livre: o que resta esta bloqueado ou concluido.</span>
+            // Vale para o projeto cheio e para o vazio: "o que resta esta
+            // bloqueado" mentia quando nao restava nada.
+            <span className="text-tinta-suave">Nenhuma sugestao: nao ha task livre para pegar agora.</span>
           )}
         </p>
         {dados && (

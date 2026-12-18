@@ -21,6 +21,7 @@ import { Escolha } from "@/components/ui/Campo";
 import { listarMarcos, mensagemDoErro, verCampanha } from "@/lib/api";
 import type { Campanha, TaskDaCampanha } from "@/types/campanha";
 import type { Marco } from "@/types/task";
+import { DicaTermo } from "@/components/DicaTermo";
 
 /**
  * A ultima leitura de uma campanha (`chave` = o marco). `erro` com `dados`
@@ -164,7 +165,11 @@ export function WarRoom() {
       <PadroesHex />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-mono text-lg font-semibold tracking-widest text-tinta uppercase">War room</h2>
+          <div className="flex items-center gap-2">
+            {/* O ? fica ao lado do titulo, fora dele: dentro, o botao entraria no nome da secao. */}
+            <h2 className="font-mono text-lg font-semibold tracking-widest text-tinta uppercase">War room</h2>
+            <DicaTermo termo="warRoom" />
+          </div>
           <p className="mt-0.5 text-sm text-tinta-suave">
             O territorio e o trabalho do time. Quem conquista e o time: aqui nao ha placar por pessoa.
           </p>
