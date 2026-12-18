@@ -18,7 +18,9 @@
 //    - text-[Npx] (ou rem) abaixo de 13px;
 //    - text-xs em <Botao>, <BotaoIcone>, <Campo> ou titulo (h1 a h3);
 //    - <button>, <input>, <select> ou <textarea> cru fora de components/ui/:
-//      toda tela usa os componentes base.
+//      toda tela usa os componentes base;
+//    - botao so de icone sem nome: <Botao>/<button> sem texto nem aria-label,
+//      ou <BotaoIcone> sem rotulo (docs/ux.md, U6).
 //    As regras se testam antes de cada rodada (--autoteste roda so isso):
 //    um checador que deixou de reprovar passaria calado.
 //
@@ -242,7 +244,8 @@ const RE_XS = /(?<![\w-])(?:[\w-]+:)*text-xs(?![\w-])/;
 const MIN_PX = 13;
 
 // `texto` ja passou por soCodigo: comentario e texto de JSX nao contam.
-function regrasUi({ caminho, texto }) {
+// `bruto` e o fonte como esta, para a regra que precisa do texto do botao.
+function regrasUi({ caminho, texto, bruto = texto }) {
   const saida = [];
   const linha = (i) => texto.slice(0, i).split("\n").length;
   for (const m of texto.matchAll(RE_PX)) {
@@ -257,12 +260,41 @@ function regrasUi({ caminho, texto }) {
     const valor = [t, ...refs.map((r) => constante(texto, r, m.index) ?? "")].join(" ");
     if (RE_XS.test(valor)) saida.push(`${caminho}:${linha(m.index)}: text-xs em <${m[1]}> (13px e so metadado)`);
   }
+  saida.push(...botoesSoDeIcone(caminho, texto, bruto, linha));
   if (!caminho.startsWith(UI)) {
     // So a tag JSX: um "<input>" dentro de string e texto, nao controle.
     const semStrings = texto.replace(/"[^"\n]*"|'[^'\n]*'|`[^`]*`/g, (m) => m.replace(/[^\n]/g, " "));
     for (const m of semStrings.matchAll(/<(button|input|select|textarea)\b/g)) {
       saida.push(`${caminho}:${linha(m.index)}: <${m[1]}> cru fora de ${UI} (use o componente base)`);
     }
+  }
+  return saida;
+}
+
+/**
+ * Botao so de icone sem nome: o leitor de tela diz "botao" e nada mais.
+ * `<Botao>` ou `<button>` cujo conteudo, tirando as tags, nao tem texto nem
+ * expressao, precisa de aria-label; `<BotaoIcone>` precisa de `rotulo`.
+ * Texto so para leitor de tela (`<span className="sr-only">`) conta como nome.
+ * A posicao vem de `texto` (sem comentario); o conteudo, de `bruto`.
+ */
+function botoesSoDeIcone(caminho, texto, bruto, linha) {
+  const saida = [];
+  for (const m of texto.matchAll(/<(Botao|BotaoIcone|button)\b/g)) {
+    const abertura = tag(bruto, m.index);
+    if (m[1] === "BotaoIcone") {
+      if (!/\brotulo=/.test(abertura)) saida.push(`${caminho}:${linha(m.index)}: <BotaoIcone> sem rotulo (o leitor de tela nao tem o que dizer)`);
+      continue;
+    }
+    if (/\baria-label(ledby)?=/.test(abertura)) continue;
+    let conteudo = "";
+    if (!abertura.endsWith("/>")) {
+      const fim = bruto.indexOf(`</${m[1]}>`, m.index + abertura.length);
+      conteudo = fim < 0 ? "" : bruto.slice(m.index + abertura.length, fim);
+    }
+    // Tira as tags (o icone) e os comentarios de JSX; sobra texto ou {expressao}.
+    const sobra = conteudo.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/<[^>]*>/g, "").trim();
+    if (sobra === "") saida.push(`${caminho}:${linha(m.index)}: <${m[1]}> so de icone sem aria-label`);
   }
   return saida;
 }
@@ -283,12 +315,19 @@ const CASOS = [
   { caminho: "components/A.tsx", codigo: `export const A = (p) => <h2 className={p ? "text-xs" : "text-sm"}>a</h2>;`, esperado: 1 },
   { caminho: "components/A.tsx", codigo: `const estilo = "font-medium text-xs";\nexport const A = () => <h3 className={estilo}>a</h3>;`, esperado: 1 },
   { caminho: "components/A.tsx", codigo: `export const A = () => <Etiqueta className="text-xs">a</Etiqueta>;`, esperado: 0 },
+  { caminho: "components/A.tsx", codigo: `export const A = (f) => <Botao onClick={f}><Mais /></Botao>;`, esperado: 1 },
+  { caminho: "components/A.tsx", codigo: `export const A = (f) => <Botao aria-label="Nova task" onClick={f}><Mais /></Botao>;`, esperado: 0 },
+  { caminho: "components/A.tsx", codigo: `export const A = (f) => (\n  <Botao onClick={f}>\n    <Mais />\n    Nova task\n  </Botao>\n);`, esperado: 0 },
+  { caminho: "components/A.tsx", codigo: `export const A = () => <Botao><Ajuda /><span className="sr-only">Ajuda</span></Botao>;`, esperado: 0 },
+  { caminho: "components/A.tsx", codigo: `export const A = (r) => <Botao>{r ? "abrir" : "fechar"}</Botao>;`, esperado: 0 },
+  { caminho: "components/A.tsx", codigo: `export const A = (f) => <BotaoIcone onClick={f}><X /></BotaoIcone>;`, esperado: 1 },
+  { caminho: "components/ui/B.tsx", codigo: `export const B = () => <button type="button"><X /></button>;`, esperado: 1 },
 ];
 
 function autoteste() {
   const falhas = [];
   for (const caso of CASOS) {
-    const achadas = regrasUi({ caminho: caso.caminho, texto: soCodigo(caso.codigo, true) });
+    const achadas = regrasUi({ caminho: caso.caminho, texto: soCodigo(caso.codigo, true), bruto: caso.codigo });
     if (achadas.length !== caso.esperado) {
       falhas.push(`esperava ${caso.esperado}, veio ${achadas.length}: ${caso.codigo.replace(/\n/g, " ")}`);
     }
@@ -314,7 +353,7 @@ const fontes = PASTAS.flatMap((p) => arquivos(join(RAIZ, p))).map((caminho) => {
   const nome = relative(RAIZ, caminho).replaceAll("\\", "/");
   const texto = readFileSync(caminho, "utf8");
   try {
-    return { caminho: nome, texto: soCodigo(texto, caminho.endsWith(".tsx")) };
+    return { caminho: nome, texto: soCodigo(texto, caminho.endsWith(".tsx")), bruto: texto };
   } catch (e) {
     errosDeLeitura.push(`${nome}: nao consegui ler (${e.message})`);
     return { caminho: nome, texto: "" };
@@ -591,4 +630,4 @@ if (violacoes.length || reprovados.length) {
   console.log(`\nfalhou: ${violacoes.length} uso(s) proibido(s), ${reprovados.length} par(es) abaixo do minimo`);
   process.exit(1);
 }
-console.log("\nok: nenhuma cor crua, campos com borda visivel, todos os pares no minimo, nada abaixo de 13px, nenhum controle cru");
+console.log("\nok: nenhuma cor crua, campos com borda visivel, todos os pares no minimo, nada abaixo de 13px, nenhum controle cru, nenhum botao de icone sem nome");

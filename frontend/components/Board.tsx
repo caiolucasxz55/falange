@@ -180,10 +180,12 @@ export function Board({ filtros, versao, onRecarregar, aberta }: BoardProps) {
         {/* Alvo do foco quando o painel fecha e o card da task nao esta na tela. */}
         <h2 id="titulo-tasks" tabIndex={-1} className="text-lg font-semibold text-tinta outline-none">
           Tasks
+          {/* O espaco antes do numero e texto: margem nao chega ao leitor de tela. */}
           {resultado?.tipo === "ok" && !carregando && (
-            <span className="ml-2 text-sm font-normal text-tinta-suave">
-              ({resultado.tasks.length})
-            </span>
+            <>
+              {" "}
+              <span className="ml-1 text-sm font-normal text-tinta-suave">({resultado.tasks.length})</span>
+            </>
           )}
         </h2>
         <div className="flex items-center gap-3">
@@ -246,7 +248,10 @@ export function Board({ filtros, versao, onRecarregar, aberta }: BoardProps) {
                   {ROTULO_COLUNA[status]}
                   {/* Contagem so com dado: no erro, "(0)" diria "vazio". */}
                   {!carregando && resultado?.tipo === "ok" && (
-                    <span className="ml-1 text-tinta-suave">({daColuna.length})</span>
+                    <>
+                      {" "}
+                      <span className="text-tinta-suave">({daColuna.length})</span>
+                    </>
                   )}
                 </h3>
                 <div className="space-y-2">

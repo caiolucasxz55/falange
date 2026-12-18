@@ -96,7 +96,8 @@ export function TaskCard({ task, travando, statusDe, notas, aberta }: TaskCardPr
       <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${BARRA_PRIORIDADE[task.prioridade]}`} />
 
       <h3 id={idTitulo} className="text-base font-medium text-tinta">
-        <span className="mr-1 text-tinta-suave">#{task.id}</span>
+        {/* Espaco de verdade, e nao margem: o leitor de tela le "#2Fixture" colado. */}
+        <span className="text-tinta-suave">#{task.id}</span>{" "}
         {task.titulo}
       </h3>
 
