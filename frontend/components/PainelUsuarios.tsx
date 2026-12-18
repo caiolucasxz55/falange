@@ -73,14 +73,23 @@ export function PainelUsuarios() {
 
   const recarregar = () => setVersao((v) => v + 1);
 
-  async function aplicar(acao: () => Promise<unknown>) {
+  // O erro diz de quem e de que acao: um aviso solto em cima de N pessoas
+  // nao diria qual linha falhou.
+  async function aplicar(oQue: string, acao: () => Promise<unknown>) {
     setErro(null);
     try {
       await acao();
       recarregar();
     } catch (e) {
-      setErro(mensagemDoErro(e));
+      setErro(`Nao foi possivel ${oQue}: ${mensagemDoErro(e)}`);
     }
+  }
+
+  // O foco segue quem convida: abrir leva ao primeiro campo (o autoFocus do
+  // formulario), fechar devolve ao Convidar, e nao ao <body>.
+  function fecharConvite() {
+    setConvidando(false);
+    window.setTimeout(() => document.getElementById("botao-convidar")?.focus(), 0);
   }
 
   return (
@@ -95,7 +104,7 @@ export function PainelUsuarios() {
         {/* O unico botao preenchido da pagina. Com o formulario aberto, quem
             assume e o "Criar conta" dele. */}
         {aberto && !convidando && (
-          <Botao variante="primario" className="ml-auto" onClick={() => setConvidando(true)}>
+          <Botao id="botao-convidar" variante="primario" className="ml-auto" onClick={() => setConvidando(true)}>
             Convidar
           </Botao>
         )}
@@ -106,10 +115,10 @@ export function PainelUsuarios() {
           {convidando && (
             <Novo
               onCriado={() => {
-                setConvidando(false);
+                fecharConvite();
                 recarregar();
               }}
-              onCancelar={() => setConvidando(false)}
+              onCancelar={fecharConvite}
             />
           )}
 
@@ -168,7 +177,7 @@ function Linha({
 }: {
   usuario: Usuario;
   souEu: boolean;
-  aplicar: (acao: () => Promise<unknown>) => void;
+  aplicar: (oQue: string, acao: () => Promise<unknown>) => void;
 }) {
   // A conta de servico nao se edita pela API; um menu seria prometer o que
   // vai dar 403.
@@ -179,15 +188,21 @@ function Linha({
     : [
         ...PAPEIS.filter((p) => p !== usuario.papel).map((papel) => ({
           rotulo: `Tornar ${papel}`,
-          onEscolher: () => aplicar(() => editarUsuario(usuario.id, { papel })),
+          onEscolher: () => aplicar(`tornar ${usuario.nome} ${papel}`, () => editarUsuario(usuario.id, { papel })),
         })),
         {
           rotulo: usuario.ativo ? "Desativar" : "Reativar",
           perigo: usuario.ativo,
-          onEscolher: () => aplicar(() => editarUsuario(usuario.id, { ativo: !usuario.ativo })),
+          onEscolher: () =>
+            aplicar(`${usuario.ativo ? "desativar" : "reativar"} ${usuario.nome}`, () =>
+              editarUsuario(usuario.id, { ativo: !usuario.ativo }),
+            ),
         },
         // Derruba as sessoes abertas sem mexer na conta.
-        { rotulo: "Cortar sessoes", onEscolher: () => aplicar(() => cortarSessoes(usuario.id)) },
+        {
+          rotulo: "Cortar sessoes",
+          onEscolher: () => aplicar(`cortar as sessoes de ${usuario.nome}`, () => cortarSessoes(usuario.id)),
+        },
       ];
 
   return (
@@ -195,6 +210,12 @@ function Linha({
       <td className="py-2 pr-2 align-top">
         <span className="font-medium text-tinta">{usuario.nome}</span>
         {souEu && <span className="ml-1 text-xs text-tinta-suave">(voce)</span>}
+        {/* No celular a coluna Situacao some: o inativo vem junto do nome. */}
+        {!usuario.ativo && (
+          <Etiqueta tom="aviso" className="ml-1 sm:hidden">
+            inativo
+          </Etiqueta>
+        )}
         <span className="block text-xs text-tinta-suave">{usuario.email}</span>
       </td>
       <td className="py-2 pr-2 align-top">
@@ -245,6 +266,7 @@ function Novo({ onCriado, onCancelar }: { onCriado: () => void; onCancelar: () =
       </p>
       <div className="flex flex-col gap-2">
         <Entrada
+          autoFocus
           value={nome}
           onChange={(e) => setNome(e.target.value)}
           placeholder="nome"

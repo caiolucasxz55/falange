@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAtualizacao } from "@/components/Atualizacao";
 import { useSessao } from "@/components/SessaoProvider";
@@ -111,6 +111,9 @@ export function PainelConectarIA() {
   // A lista acompanha o polling da tela: o "ultimo uso: agora" do passo 3
   // aparece sozinho depois da primeira chamada da IA.
   const { versao: versaoTela } = useAtualizacao();
+  const usoAnterior = useRef(new Map<number, string | null>());
+  const tokensCarregados = useRef(false);
+  const [usadosAgora, setUsadosAgora] = useState<Set<number>>(new Set());
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setAgora(Date.now()), 30_000);
@@ -123,13 +126,25 @@ export function PainelConectarIA() {
     listarTokensMCP()
       .then((lista) => {
         if (ativo) {
+          // "Agora" tambem por mudanca: o uso que mudou desde a leitura
+          // anterior acabou de acontecer, mesmo com o relogio da maquina
+          // adiantado em relacao ao do servidor.
+          const antes = usoAnterior.current;
+          const mudaram = new Set(
+            lista.filter((t) => t.ultimo_uso_em !== null && antes.has(t.id) && antes.get(t.id) !== t.ultimo_uso_em).map((t) => t.id),
+          );
+          usoAnterior.current = new Map(lista.map((t) => [t.id, t.ultimo_uso_em]));
+          tokensCarregados.current = true;
+          setUsadosAgora(mudaram);
           setTokens(lista);
           setErroCarga(null);
           setAgora(Date.now());
         }
       })
       .catch((e: unknown) => {
-        if (ativo) setErroCarga(mensagemDoErro(e));
+        // Polling que falha com a lista ja na tela nao vira aviso: a lista
+        // segue valendo, e o proximo tique tenta de novo.
+        if (ativo) setErroCarga((atual) => (tokensCarregados.current ? atual : mensagemDoErro(e)));
       });
     return () => {
       ativo = false;
@@ -338,8 +353,8 @@ export function PainelConectarIA() {
                             <Etiqueta>ainda nao usado</Etiqueta>
                           ) : (
                             // "agora" e a prova de que a conexao funcionou.
-                            <Etiqueta tom={usoRecente(token.ultimo_uso_em, agora) ? "sucesso" : "neutro"}>
-                              ultimo uso: {textoUso(token.ultimo_uso_em, agora)}
+                            <Etiqueta tom={usadosAgora.has(token.id) || usoRecente(token.ultimo_uso_em, agora) ? "sucesso" : "neutro"}>
+                              ultimo uso: {usadosAgora.has(token.id) ? "agora" : textoUso(token.ultimo_uso_em, agora)}
                             </Etiqueta>
                           )}
                           {token.expira_em && (

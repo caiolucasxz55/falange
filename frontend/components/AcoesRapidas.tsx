@@ -45,9 +45,10 @@ export function AcoesRapidas() {
   }
 
   const cria = pode("criar_task");
-  // Uma acao principal por tela, e ela e o unico botao preenchido: no Time a
-  // principal e Convidar, entao Nova task segue ali, mas secundaria.
-  const principalDaPagina = usePathname() !== "/time";
+  // Uma acao principal por tela, e ela e o unico botao preenchido: no Time,
+  // para quem gere o time, a principal e Convidar, entao Nova task segue ali,
+  // mas secundaria. Quem nao ve o Convidar continua com Nova task.
+  const principalDaPagina = !(usePathname() === "/time" && pode("gerir_usuarios"));
 
   return (
     <div className="flex items-center gap-2">

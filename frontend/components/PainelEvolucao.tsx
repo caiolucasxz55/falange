@@ -162,7 +162,10 @@ export function PainelEvolucao() {
   // A semana corrente e a ultima da serie (as semanas vem da mais antiga
   // para a mais nova, comecando na segunda).
   const naSemana = throughput.concluidas.at(-1) ?? 0;
-  const emRisco = marcos.filter((m) => m.veredito === "em_risco" || m.veredito === "atrasado").length;
+  // So conta marco que tem data e ainda nao acabou: sem data nao ha risco a
+  // medir, e concluido ja chegou.
+  const comPrazo = marcos.filter((m) => m.veredito !== "sem_data" && m.veredito !== "concluido");
+  const emRisco = comPrazo.filter((m) => m.veredito === "em_risco" || m.veredito === "atrasado").length;
 
   return (
     <section className="mt-4 rounded-xl border border-linha bg-superficie p-4">
@@ -192,7 +195,7 @@ export function PainelEvolucao() {
         <Numero
           rotulo="Marcos em risco"
           valor={String(emRisco)}
-          nota={marcos.length === 0 ? "nenhum marco com data" : `de ${marcos.length} marco${marcos.length > 1 ? "s" : ""}`}
+          nota={comPrazo.length === 0 ? "nenhum marco com data em aberto" : `de ${comPrazo.length} com data`}
           alerta={emRisco > 0}
         />
       </dl>
