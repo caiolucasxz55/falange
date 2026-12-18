@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { type KeyboardEvent, useId, useRef } from "react";
 import { flushSync } from "react-dom";
 
 import { DicaTermo } from "@/components/DicaTermo";
@@ -106,6 +106,19 @@ export function CamposCriterios({ lista, erros, onMudar }: CamposCriteriosProps)
     focar(Math.max(indice - 1, 0));
   }
 
+  // Enter numa lista de itens anda para o proximo item, como num editor de
+  // lista; se submetesse, quem digita o 1o criterio e aperta Enter para
+  // escrever o 2o criaria a task com um so. No ultimo, com texto, abre um
+  // novo; no ultimo de 5, deixa o Enter criar a task.
+  function aoTeclar(evento: KeyboardEvent<HTMLInputElement>, indice: number) {
+    if (evento.key !== "Enter" || evento.nativeEvent.isComposing) return;
+    const ultimo = indice === lista.length - 1;
+    if (ultimo && lista.length >= MAX_CRITERIOS) return;
+    evento.preventDefault();
+    if (!ultimo) focar(indice + 1);
+    else if (lista[indice].texto.trim()) adicionar();
+  }
+
   function escrever(chave: number, texto: string) {
     onMudar(lista.map((c) => (c.chave === chave ? { ...c, texto } : c)));
   }
@@ -139,7 +152,12 @@ export function CamposCriterios({ lista, erros, onMudar }: CamposCriteriosProps)
                   value={criterio.texto}
                   placeholder={indice === 0 ? "Ex.: o login com token vencido responde 401" : undefined}
                   aria-describedby={indice === 0 && erros.geral ? idGeral : undefined}
+                  // O erro da lista mora fora do Campo, entao o Campo nao marca
+                  // o 1o como invalido sozinho. Espalhado so quando ha erro:
+                  // um `undefined` apagaria o aria-invalid do erro do proprio campo.
+                  {...(indice === 0 && erros.geral ? { "aria-invalid": true } : {})}
                   onChange={(e) => escrever(criterio.chave, e.target.value)}
+                  onKeyDown={(e) => aoTeclar(e, indice)}
                 />
               </Campo>
               {lista.length > 1 && (

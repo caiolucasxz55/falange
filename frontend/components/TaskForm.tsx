@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { criarTask, mensagemDoErro } from "@/lib/api";
 import {
@@ -82,10 +83,16 @@ export function TaskForm({ onCriada }: TaskFormProps) {
     evento.preventDefault();
     const erros = validarCriterios(criterios);
     if (temErro(erros)) {
-      setTentou(true);
-      setCriadaId(null);
+      // flushSync: o foco tem de chegar com o erro ja no campo
+      // (aria-invalid e aria-describedby), senao o leitor de tela le o campo
+      // sem o erro, e o erro que aparece depois ninguem anuncia.
+      const formulario = evento.currentTarget;
+      flushSync(() => {
+        setTentou(true);
+        setCriadaId(null);
+      });
       const indice = indiceDoPrimeiroErro(criterios, erros);
-      evento.currentTarget.querySelector<HTMLInputElement>(`[name="${nomeDoCriterio(indice)}"]`)?.focus();
+      formulario.querySelector<HTMLInputElement>(`[name="${nomeDoCriterio(indice)}"]`)?.focus();
       return;
     }
     setEnviando(true);
