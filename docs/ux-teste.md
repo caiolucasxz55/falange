@@ -22,11 +22,8 @@ o teste; cada travamento vira task depois, no backlog real.
       - um **marco com data**, com tasks dentro (tarefa 6).
 - [ ] Um cliente de IA com MCP instalado na maquina (o Claude Code serve),
       para a tarefa 5 poder ir ate o "ultimo uso: agora".
-- [ ] **Tarefa 2:** hoje a tela nao cria criterio de aceite (a Nova task nao
-      tem o campo; so o MCP cria). Antes do teste, decida: ou a Nova task
-      ganha os criterios, ou a tarefa 2 vira "criar uma task" e os criterios
-      ficam para outra rodada. Sem isso a pessoa trava por falta de funcao,
-      nao de usabilidade, e o teste nao diz nada.
+- [ ] Um build com o campo de criterios na Nova task (#17): sem ele a
+      tarefa 2 trava por falta de funcao, nao de usabilidade.
 - [ ] O navegador limpo (janela anonima): sem sessao, sem "Minhas" lembrado,
       sem a lista de primeiros passos escondida.
 - [ ] Um cronometro e esta folha impressa, ou aberta em outra tela.
@@ -71,8 +68,8 @@ Enunciado: "Crie uma task para 'mostrar a data da ultima atualizacao no
 rodape', com dois criterios de aceite: como se sabe que ela ficou pronta."
 
 Ponto de partida: o board. Conta como conseguiu: a task nova no board, com
-os 2 criterios (o card mostra "0/2 criterios"). Veja a nota da preparacao:
-sem o campo na tela, esta tarefa precisa mudar antes do teste.
+os 2 criterios (o card mostra "0/2 criterios"). O campo pede ao menos 1
+criterio; anote se a pessoa achou o "Adicionar criterio" sozinha.
 
 | Pessoa | Conseguiu | Tempo | Onde travou | O que disse |
 |---|---|---|---|---|

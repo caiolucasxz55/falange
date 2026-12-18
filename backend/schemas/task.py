@@ -12,8 +12,9 @@ from pydantic import (
 )
 
 # `MIN_CRITERIOS` nao e importado de proposito: aqui a lista vazia e
-# aceita, para a tela (que ainda nao manda criterio) nao parar de criar
-# task. O minimo de 1 e exigido pelo lint da pre-task, no MCP.
+# aceita, para nenhum cliente antigo parar de criar task. O minimo de 1 e
+# exigido por quem escreve: o lint da pre-task, no MCP, e o formulario
+# Nova task, na tela.
 from backend.models.criterio import (
     MAX_CRITERIOS,
     MAX_TEXTO_CRITERIO,
@@ -145,8 +146,9 @@ class TaskNova(BaseModel):
     # pre-task, no MCP -- a API nao deve reprovar o texto de um humano na
     # tela por heuristica de prosa.
     #
-    # O default vazio e por compatibilidade: a tela ainda nao manda criterio,
-    # e exigir aqui derrubaria a criacao pela tela antes de ela aprender.
+    # O default vazio e por compatibilidade: exigir aqui derrubaria a
+    # criacao de qualquer cliente que ainda nao manda criterio. A Nova task
+    # da tela ja exige ao menos 1 do lado dela.
     criterios: list[str] = Field(
         default_factory=list,
         max_length=MAX_CRITERIOS,

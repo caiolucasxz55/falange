@@ -3,6 +3,16 @@
 import { type FormEvent, useState } from "react";
 
 import { criarTask, mensagemDoErro } from "@/lib/api";
+import {
+  CamposCriterios,
+  type CriterioRascunho,
+  indiceDoPrimeiroErro,
+  nomeDoCriterio,
+  novoCriterio,
+  SEM_ERROS,
+  temErro,
+  validarCriterios,
+} from "@/components/CamposCriterios";
 import { AvisoMarcos, marcoDoSelect, OpcoesMarco, useMarcos } from "@/components/SeletorMarco";
 import { useSessao } from "@/components/SessaoProvider";
 import { Botao } from "@/components/ui/Botao";
@@ -58,6 +68,11 @@ export function TaskForm({ onCriada }: TaskFormProps) {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [criadaId, setCriadaId] = useState<number | null>(null);
+  const [criterios, setCriterios] = useState<CriterioRascunho[]>(() => [novoCriterio()]);
+  // Os erros dos criterios so aparecem depois da primeira tentativa de
+  // criar, e dali em diante acompanham a digitacao.
+  const [tentou, setTentou] = useState(false);
+  const errosCriterios = tentou ? validarCriterios(criterios) : SEM_ERROS;
 
   function atualizar<K extends keyof Campos>(campo: K, valor: Campos[K]) {
     setCampos((atual) => ({ ...atual, [campo]: valor }));
@@ -65,6 +80,14 @@ export function TaskForm({ onCriada }: TaskFormProps) {
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
+    const erros = validarCriterios(criterios);
+    if (temErro(erros)) {
+      setTentou(true);
+      setCriadaId(null);
+      const indice = indiceDoPrimeiroErro(criterios, erros);
+      evento.currentTarget.querySelector<HTMLInputElement>(`[name="${nomeDoCriterio(indice)}"]`)?.focus();
+      return;
+    }
     setEnviando(true);
     setErro(null);
     setCriadaId(null);
@@ -78,8 +101,11 @@ export function TaskForm({ onCriada }: TaskFormProps) {
         prioridade: campos.prioridade,
         responsavel: campos.responsavel.trim() || null,
         marco_id: campos.marco_id,
+        criterios: criterios.map((c) => c.texto.trim()).filter(Boolean),
       });
       setCampos(CAMPOS_INICIAIS);
+      setCriterios([novoCriterio()]);
+      setTentou(false);
       setCriadaId(task.id);
       onCriada(task);
     } catch (e: unknown) {
@@ -109,6 +135,8 @@ export function TaskForm({ onCriada }: TaskFormProps) {
           onChange={(e) => atualizar("descricao", e.target.value)}
         />
       </Campo>
+
+      <CamposCriterios lista={criterios} erros={errosCriterios} onMudar={setCriterios} />
 
       {/* Um embaixo do outro: com o significado ("P - de meio dia a um dia e
           meio"), a estimativa nao cabe em meia gaveta. */}

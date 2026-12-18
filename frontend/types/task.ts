@@ -138,7 +138,7 @@ export interface NovaTask {
   bloco: Bloco;
   prioridade?: Prioridade;
   responsavel?: string | null;
-  /** De 1 a 5, 10 a 200 chars cada. A tela ainda nao envia. */
+  /** De 1 a 5, 10 a 200 chars cada. A Nova task exige ao menos 1. */
   criterios?: string[];
   marco_id?: number | null;
 }
