@@ -89,57 +89,90 @@ export function Login({ onEntrou, onCancelar }: LoginProps = {}) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center px-4">
-      {/* Faixa da marca, acima do nome. */}
-      <div aria-hidden="true" className="faixa-marca mb-3 h-1 w-full" />
-      <h1 className="text-2xl font-semibold text-tinta">Falange</h1>
-      <p className="mt-1 text-sm text-tinta-suave">
-        Entre para ver e mexer no quadro do time.
-      </p>
-
-      <form onSubmit={submeter} className="mt-6 flex flex-col gap-3">
-        <Campo rotulo="Email">
-          <Entrada
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            autoComplete="username"
-          />
-        </Campo>
-
-        <Campo rotulo="Senha">
-          <Entrada
-            type="password"
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            required
-            autoComplete="current-password"
-          />
-        </Campo>
-
-        {erro !== null && (
-          <p role="alert" className="rounded-lg bg-perigo-fundo px-2 py-1 text-sm text-perigo">
-            {erro}
+    <main className="flex min-h-screen w-full flex-col items-center justify-center gap-6 px-4 py-10">
+      {/* O cartao: a faixa da marca no topo, e tudo o que e entrar dentro
+          dele, inclusive o erro. */}
+      <div
+        aria-labelledby="titulo-login"
+        className="w-full max-w-sm overflow-hidden rounded-xl border border-linha bg-superficie shadow-sm"
+        role="region"
+      >
+        <div aria-hidden="true" className="faixa-marca h-1 w-full" />
+        <div className="p-6">
+          <h1 id="titulo-login" className="text-2xl font-semibold text-tinta">
+            Falange
+          </h1>
+          <p className="mt-1 text-sm text-tinta-suave">
+            Entre para ver e mexer no quadro do time.
           </p>
-        )}
 
-        <Botao type="submit" variante="primario" carregando={enviando} className="mt-1">
-          {enviando ? "Entrando..." : "Entrar"}
-        </Botao>
-        {onCancelar && (
-          <Botao variante="fantasma" tamanho="sm" onClick={onCancelar}>
-            voltar sem entrar
-          </Botao>
-        )}
-      </form>
+          <form onSubmit={submeter} className="mt-6 flex flex-col gap-3">
+            <Campo rotulo="Email">
+              <Entrada
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="username"
+              />
+            </Campo>
+
+            <Campo rotulo="Senha">
+              <Entrada
+                type="password"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                required
+                autoComplete="current-password"
+              />
+            </Campo>
+
+            {erro !== null && (
+              // O erro diz o que aconteceu e o que fazer.
+              <div
+                role="alert"
+                className="rounded-lg bg-perigo-fundo px-3 py-2 text-sm text-perigo"
+              >
+                <p className="font-medium">{erro}</p>
+                <p className="mt-0.5">
+                  Confira o email e a senha. Esqueceu a senha? Um admin troca
+                  para voce.
+                </p>
+              </div>
+            )}
+
+            <Botao
+              type="submit"
+              variante="primario"
+              carregando={enviando}
+              className="mt-1"
+            >
+              {enviando ? "Entrando..." : "Entrar"}
+            </Botao>
+            {onCancelar && (
+              <Botao variante="fantasma" tamanho="sm" onClick={onCancelar}>
+                voltar sem entrar
+              </Botao>
+            )}
+          </form>
+
+          <p className="mt-6 text-sm text-tinta-suave">
+            Nao existe cadastro aberto nem recuperacao de senha: um admin cria a
+            conta e entrega a senha. Troque depois em &quot;Trocar senha&quot;,
+            no menu da sua conta.
+          </p>
+        </div>
+      </div>
 
       {CONTAS.length > 0 && (
-        <section className="mt-6 rounded-xl border border-linha bg-superficie-2 p-3">
+        <section className="w-full max-w-sm rounded-xl border border-linha bg-superficie-2 p-3">
           <h2 className="text-sm font-medium text-tinta">Contas de acesso</h2>
           <ul className="mt-2 flex flex-col gap-2">
             {CONTAS.map((conta) => (
-              <li key={conta.email} className="rounded-lg bg-superficie p-2 text-sm text-tinta">
+              <li
+                key={conta.email}
+                className="rounded-lg bg-superficie p-2 text-sm text-tinta"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">{conta.papel || "conta"}</span>
                   <Botao
@@ -165,11 +198,6 @@ export function Login({ onEntrou, onCancelar }: LoginProps = {}) {
           </ul>
         </section>
       )}
-
-      <p className="mt-6 text-sm text-tinta-suave">
-        Nao existe cadastro aberto nem recuperacao de senha: um admin cria a
-        conta e entrega a senha. Troque depois em &quot;Minha conta&quot;.
-      </p>
     </main>
   );
 }

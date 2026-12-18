@@ -23,6 +23,13 @@ const TOM_NIVEL: Record<NivelAutonomia, TomEtiqueta> = {
   automatico: "aviso",
 };
 
+/** O que cada nivel quer dizer na pratica, para quem le a tabela. */
+const SIGNIFICADO_NIVEL: Record<NivelAutonomia, string> = {
+  perguntar: "A IA pergunta antes de cada caso.",
+  confirmar_em_lote: "A IA faz tudo e mostra um resumo para aprovar ou desfazer.",
+  automatico: "A IA faz sozinha e so conta depois.",
+};
+
 const ROTULO_ACAO: Record<string, string> = {
   definir_prioridade: "definir prioridade",
   definir_estimativa: "definir estimativa",
@@ -111,41 +118,60 @@ export function PainelAutonomia() {
       )}
 
       {dados && (
-        <ul className="mt-3 space-y-2">
-          {Object.entries(dados.acoes).map(([acao, estado]) => {
-            const indice = dados.niveis.indexOf(estado.nivel);
-            const abaixo = indice > 0 ? dados.niveis[indice - 1] : null;
-            return (
-              <li key={acao} className="rounded-[10px] border border-linha p-3">
-                <div className="flex flex-wrap items-center gap-2 [&>button:first-of-type]:ml-auto">
-                  <span className="text-base font-medium text-tinta">
-                    {ROTULO_ACAO[acao] ?? acao}
-                  </span>
-                  <Etiqueta tom={TOM_NIVEL[estado.nivel]}>{ROTULO_NIVEL[estado.nivel]}</Etiqueta>
-                  {podePromover && estado.pode && estado.proximo_nivel && (
-                    <Botao
-                      variante="primario"
-                      tamanho="sm"
-                      className="ml-auto"
-                      disabled={ocupado}
-                      onClick={() => mudar(acao, estado.proximo_nivel!)}
-                    >
-                      Promover para {ROTULO_NIVEL[estado.proximo_nivel]}
-                    </Botao>
-                  )}
-                  {podeRebaixar && abaixo && (
-                    <Botao tamanho="sm" disabled={ocupado} onClick={() => mudar(acao, abaixo)}>
-                      Rebaixar para {ROTULO_NIVEL[abaixo]}
-                    </Botao>
-                  )}
-                </div>
-                <p className="mt-1 text-sm text-tinta-suave">
-                  {estado.pode ? `pode subir: ${estado.motivo}` : estado.motivo}
-                </p>
-              </li>
-            );
-          })}
-        </ul>
+        // Tabela: ler o nivel de cada acao e uma comparacao, linha a linha.
+        <table className="mt-3 w-full text-left text-sm">
+          <thead className="text-tinta-suave">
+            <tr className="border-b border-linha">
+              <th scope="col" className="py-2 pr-2 font-medium">Acao</th>
+              <th scope="col" className="py-2 pr-2 font-medium">Nivel atual</th>
+              <th scope="col" className="hidden py-2 pr-2 font-medium md:table-cell">O que isso significa</th>
+              <th scope="col" className="py-2 text-right font-medium">
+                <span className="sr-only">Mudar o nivel</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(dados.acoes).map(([acao, estado]) => {
+              const indice = dados.niveis.indexOf(estado.nivel);
+              const abaixo = indice > 0 ? dados.niveis[indice - 1] : null;
+              return (
+                <tr key={acao} className="border-b border-linha align-top last:border-b-0">
+                  <td className="py-2 pr-2">
+                    <span className="text-base font-medium text-tinta">{ROTULO_ACAO[acao] ?? acao}</span>
+                    {/* O significado vai junto da acao quando a coluna dele some. */}
+                    <span className="mt-0.5 block text-tinta-suave md:hidden">{SIGNIFICADO_NIVEL[estado.nivel]}</span>
+                    <span className="mt-0.5 block text-xs text-tinta-suave">
+                      {estado.pode ? `pode subir: ${estado.motivo}` : estado.motivo}
+                    </span>
+                  </td>
+                  <td className="py-2 pr-2">
+                    <Etiqueta tom={TOM_NIVEL[estado.nivel]}>{ROTULO_NIVEL[estado.nivel]}</Etiqueta>
+                  </td>
+                  <td className="hidden py-2 pr-2 text-tinta-suave md:table-cell">{SIGNIFICADO_NIVEL[estado.nivel]}</td>
+                  <td className="py-1 text-right">
+                    <div className="flex flex-col items-end gap-1">
+                      {podeRebaixar && abaixo && (
+                        <Botao variante="secundario" tamanho="sm" disabled={ocupado} onClick={() => mudar(acao, abaixo)}>
+                          Rebaixar para {ROTULO_NIVEL[abaixo]}
+                        </Botao>
+                      )}
+                      {podePromover && estado.pode && estado.proximo_nivel && (
+                        // Secundario: na tabela seriam varios preenchidos, e
+                        // subir a confianca nao e a acao principal da pagina.
+                        <Botao variante="secundario" tamanho="sm" disabled={ocupado} onClick={() => mudar(acao, estado.proximo_nivel!)}>
+                          Promover para {ROTULO_NIVEL[estado.proximo_nivel]}
+                        </Botao>
+                      )}
+                      {!abaixo && !(podePromover && estado.pode && estado.proximo_nivel) && (
+                        <span className="text-xs text-tinta-suave">no nivel mais baixo</span>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
     </section>
   );

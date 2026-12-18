@@ -24,6 +24,28 @@ const TOM_VEREDITO: Record<ClasseCalibrada["veredito"], TomEtiqueta> = {
   sem_dados: "neutro",
 };
 
+/**
+ * O veredito da calibracao dito como frase, para quem nao sabe o que e
+ * "superestimada (n=5)": o que a classe valeu aqui, com a conta.
+ */
+export function fraseCalibracao(classe: string, dados: ClasseCalibrada): string {
+  const mediana =
+    dados.mediana_dias === null
+      ? ""
+      : `mediana de ${dados.mediana_dias.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} dia${dados.mediana_dias === 1 ? "" : "s"}, `;
+  const conta = `${mediana}n=${dados.n}`;
+  switch (dados.veredito) {
+    case "coerente":
+      return `As tasks ${classe} levam o que a estimativa promete (${conta}).`;
+    case "superestimada":
+      return `As tasks ${classe} levam menos do que o previsto aqui (${conta}): a proxima talvez seja uma classe menor.`;
+    case "subestimada":
+      return `As tasks ${classe} levam mais do que o previsto aqui (${conta}): a proxima talvez seja uma classe maior.`;
+    default:
+      return `As tasks ${classe} ainda tem pouca amostra para dizer (${conta}).`;
+  }
+}
+
 type Resultado =
   | { versao: number; tipo: "ok"; perfil: Perfil; preferencias: Preferencia[] }
   | { versao: number; tipo: "erro"; mensagem: string };
@@ -108,12 +130,13 @@ export function PainelAprendizado() {
           Ainda sem task concluida com os dois marcos de tempo.
         </p>
       ) : (
-        <ul className="mt-1 flex flex-wrap gap-1.5">
+        <ul className="mt-1 space-y-1.5">
           {classes.map(([classe, dados]) => (
-            <li key={classe}>
-              <Etiqueta tom={TOM_VEREDITO[dados.veredito]} title={`mediana ${dados.mediana_dias} dias`}>
-                {classe}: {dados.veredito} (n={dados.n})
+            <li key={classe} className="flex items-start gap-2 text-sm text-tinta">
+              <Etiqueta tom={TOM_VEREDITO[dados.veredito]} className="mt-0.5 shrink-0">
+                {dados.veredito.replace("_", " ")}
               </Etiqueta>
+              <span>{fraseCalibracao(classe, dados)}</span>
             </li>
           ))}
         </ul>
