@@ -17,14 +17,20 @@ export function Dica({ conceito, children }: { conceito: string; children: React
     const fora = (e: PointerEvent) => {
       if (!caixa.current?.contains(e.target as Node)) setAberta(false);
     };
+    // Com a dica aberta, o Esc e dela: fecha so a dica. Na captura, para
+    // rodar antes dos outros ouvintes (o Esc do painel de detalhe), e com
+    // preventDefault, que impede o <dialog> em volta (a gaveta) de fechar e
+    // que os ouvintes do painel e do war room respeitam.
     const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAberta(false);
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setAberta(false);
     };
     document.addEventListener("pointerdown", fora);
-    document.addEventListener("keydown", esc);
+    document.addEventListener("keydown", esc, true);
     return () => {
       document.removeEventListener("pointerdown", fora);
-      document.removeEventListener("keydown", esc);
+      document.removeEventListener("keydown", esc, true);
     };
   }, [aberta]);
 
